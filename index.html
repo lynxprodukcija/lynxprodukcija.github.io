@@ -3,70 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lynx Produkcija</title>
-<meta name="description" content="Lynx Produkcija: video montaža, 3D animacije, grafički dizajn, thumbnailovi i short form. Uz nas, uspomene dobijaju oblik.">
-<meta name="theme-color" content="#070508">
+<title>Lynx Produkcija — Priče koje ostavljaju trag</title>
+<meta name="description" content="Lynx Produkcija: video montaža, 3D animacije, long form, grafički dizajn, thumbnailovi i short form. Od ideje do vizuelnog iskustva koje se pamti.">
+<meta name="theme-color" content="#05040a">
 <meta property="og:title" content="Lynx Produkcija">
-<meta property="og:description" content="Uz nas, uspomene dobijaju oblik.">
+<meta property="og:description" content="Priče koje ostavljaju trag.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/logo.png">
+<meta property="og:url" content="https://lynxprodukcija.github.io/">
+<meta property="og:image" content="https://lynxprodukcija.github.io/assets/logo.png">
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=3d">
+
 </head>
-<body>
-<div class="space" aria-hidden="true"><canvas id="sky"></canvas></div>
-<nav>
-  <a class="brand" href="#top"><img src="assets/logo.png" alt="Lynx logo">Lynx <span>Produkcija</span></a>
-  <a class="l" href="#usluge">Usluge</a><a class="l" href="#radovi">Radovi</a><a class="l" href="#kontakt">Kontakt</a>
+<body data-scene="intro">
+<canvas id="gl"></canvas>
+
+<div id="loader">
+  <img src="assets/logo.png" alt="Lynx Produkcija">
+  <div class="bar"><i></i></div>
+  <span id="pct">0%</span>
+</div>
+
+<a id="brand" href="#" aria-label="Lynx Produkcija — početak"><img src="assets/logo.png" alt=""><span>Lynx <em>Produkcija</em></span></a>
+
+<nav id="nav" aria-label="Sekcije">
+  <button data-go="upoznajte"><b>01</b>Upoznajte nas</button>
+  <button data-go="radovi"><b>02</b>Radovi</button>
+  <button data-go="usluge"><b>03</b>Usluge</button>
+  <button data-go="kontakt"><b>04</b>Kontakt</button>
 </nav>
+<div id="cap">Izaberi scenu</div>
 
-<section class="hero" id="top">
-  <h1>Video sa karakterom uz <b class="gt">Lynx</b> montažu</h1>
-  <p class="sub">Uz nas, uspomene dobijaju oblik. Pogledaj naš najnoviji rad:</p>
-  <div class="frame" id="hero"></div>
-</section>
-
-<section id="usluge">
-  <h2>Šta radimo</h2>
-  <p class="lead">Od sirovog snimka do videa koji je spreman za objavu.</p>
-  <div class="grid">
-    <div class="svc c1"><div class="ic">🎬</div><h3>Montaža</h3><p>Ritam, rezovi i priča koji gledaoca drže ispred ekrana. YouTube, reklame, reels.</p></div>
-    <div class="svc c2"><div class="ic">🧊</div><h3>3D Animacije</h3><p>3D elementi, modeli i scene koji projektu daju potpuno novu dubinu.</p></div>
-    <div class="svc c3"><div class="ic">🎞️</div><h3>Long Form</h3><p>Duži formati: YouTube videi, podkasti i dokumentarci sa pričom koja se prati do kraja.</p></div>
-    <div class="svc c4"><div class="ic">🎨</div><h3>Grafički dizajn</h3><p>Logoi, vizuelni identitet i grafika koja prati izgled tvog brenda.</p></div>
-    <div class="svc c5"><div class="ic">🖼️</div><h3>Thumbnailovi</h3><p>Naslovne slike zbog kojih ljudi kliknu, dizajnirane za tvoj kanal.</p></div>
-    <div class="svc c6"><div class="ic">📱</div><h3>Short Form</h3><p>Shorts, Reels i TikTok klipovi isečeni iz dužih snimaka, sa titlovima.</p></div>
+<div id="ux" aria-live="polite">
+  <div class="ux-bg"></div><div class="ux-grid"></div>
+  <svg class="ux-rings" viewBox="0 0 800 800" aria-hidden="true">
+    <circle class="r1" cx="400" cy="400" r="150"></circle><circle class="r2" cx="400" cy="400" r="235"></circle><circle class="r3" cx="400" cy="400" r="320"></circle>
+    <g class="orb"><circle cx="400" cy="80" r="7" fill="#ffc233"></circle><circle cx="715" cy="400" r="5" fill="#9b7bff"></circle><circle cx="170" cy="630" r="6" fill="#ff6b35"></circle></g>
+  </svg>
+  <div class="ux-rect a"></div><div class="ux-rect b"></div><div class="ux-rect c"></div>
+  <div class="ux-stage s0"><img class="ux-mark" src="assets/logo.png" alt="Lynx Produkcija"><i class="ux-line"></i></div>
+  <div class="ux-stage s1">
+    <p class="ux-k">Upoznajte nas</p>
+    <h1 class="ux-big" id="ux-lynx">LYNX</h1>
+    <h2 class="ux-prod" id="ux-prod">PRODUKCIJA</h2>
+    <p class="ux-cap">Kreativni studio za video, 3D i dizajn.</p>
   </div>
-</section>
-
-<section id="radovi">
-  <h2>Radovi</h2>
-  <p class="lead">Izbor videa koje smo montirali.</p>
-  <div class="grid" id="grid"></div>
-  <div class="grid vg" id="gridv"></div>
-</section>
-
-<section class="contact" id="kontakt">
-  <h2>Hajde da napravimo <span class="gt">tvoj sledeći video</span></h2>
-  <p class="lead" style="margin-inline:auto">Pošalji nam kratak opis projekta i javljamo se u najkraćem roku.</p>
-  <div class="cts">
-    <div class="ct"><span>Kontakt</span><b>@ozbiljnaeditprodukcija</b></div>
-    <a class="ct" href="tel:+381611757214"><span>Telefon</span><b>061 175 7214</b></a>
-    <a class="ct" href="tel:+381691634159"><span>Telefon</span><b>069 163 4159</b></a>
+  <div class="ux-stage s2">
+    <h1 class="ux-h" id="ux-h"><span id="t-title">Priče koje ostavljaju</span> <span class="gt" id="t-hl">trag.</span></h1>
+    <p class="ux-sub" id="t-sub">Od ideje do vizuelnog iskustva koje se pamti.</p>
+    <div class="ux-chips"><span>Montaža</span><span>3D Animacije</span><span>Long Form</span><span>Grafički dizajn</span><span>Thumbnailovi</span><span>Short Form</span></div>
   </div>
+  <div class="ux-stage s3"><h1 class="ux-big w" id="ux-hi">Dobrodošli.</h1></div>
+  <div class="ux-foot"><div class="ux-dots"><i></i><i></i><i></i></div><span id="ux-hint">Klikni, Enter ili Space za nastavak</span></div>
+</div>
+<div id="veil"></div>
+
+<aside class="panel" id="p-kontakt" aria-label="Kontakt">
+  <p class="eyebrow">Scena 03</p>
+  <h2><span id="c-title">Imate ideju? Hajde da je pretvorimo u</span> <span class="gt" id="c-hl">stvarnost.</span></h2>
+  <form id="form" novalidate="">
+    <label>Ime<input name="name" autocomplete="name" required=""></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required=""></label>
+    <label>Opis projekta<textarea name="msg" rows="4" required=""></textarea></label>
+    <button class="cta" type="submit"><span id="c-send">Pošalji upit</span> <i>→</i></button>
+    <p id="fmsg" role="status"></p>
+  </form>
+  <ul class="ct">
+    <li><span>Kontakt</span><a id="c-handle" href="mailto:lynxprodukcija@gmail.com">lynxprodukcija@gmail.com</a></li>
+    <li><span>Telefon</span><a id="c-p1" href="tel:+381611757214">061 175 7214</a></li>
+    <li><span>Telefon</span><a id="c-p2" href="tel:+381691634149">069 163 4149</a></li>
+  </ul>
   <div class="soc">
-    <a class="btn" href="https://www.instagram.com/lynxprodukcija" target="_blank" rel="noopener noreferrer">Instagram</a>
-    <a class="btn o" href="https://www.tiktok.com/@lynxprodukcija" target="_blank" rel="noopener noreferrer">TikTok</a>
+    <a id="s-ig" href="https://www.instagram.com/lynxprodukcija" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <a id="s-tt" href="https://www.tiktok.com/@lynxprodukcija" target="_blank" rel="noopener noreferrer">TikTok</a>
   </div>
-</section>
+</aside>
 
-<a class="btn fab" id="fab" href="#kontakt">Pošalji upit</a>
+<div id="gui">
+  <button id="gprev" aria-label="Prethodni">‹</button>
+  <span id="hint">Prevuci, skroluj ili koristi strelice · klikni na projekat</span>
+  <button id="gnext" aria-label="Sledeći">›</button>
+</div>
+<div id="tip"></div>
+<div id="modal" aria-hidden="true"><button id="mclose" aria-label="Zatvori">×</button><div id="mbox"></div></div>
+<div id="flash"></div>
 
-<script src="js/videos.js"></script>
-<script src="js/main.js"></script>
-<script src="js/space.js"></script>
+<div id="fallback">
+  <img src="assets/logo.png" alt="Lynx Produkcija">
+  <h1>Lynx Produkcija</h1>
+  <p>Priče koje ostavljaju trag.</p>
+  <p>Tvoj pregledač ne podržava 3D prikaz. Kontakt: lynxprodukcija@gmail.com · 061 175 7214 · 069 163 4149</p>
+  <p><a href="https://www.instagram.com/lynxprodukcija">Instagram</a> · <a href="https://www.tiktok.com/@lynxprodukcija">TikTok</a></p>
+</div>
+<noscript><style>#loader{display:none}#fallback{display:flex}</style></noscript>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/CopyShader.js"></script>
+<script src="vendor/LuminosityHighPassShader.js"></script>
+<script src="vendor/GammaCorrectionShader.js"></script>
+<script src="vendor/Pass.js"></script>
+<script src="vendor/MaskPass.js"></script>
+<script src="vendor/ShaderPass.js"></script>
+<script src="vendor/EffectComposer.js"></script>
+<script src="vendor/RenderPass.js"></script>
+<script src="vendor/UnrealBloomPass.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="js/content.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
