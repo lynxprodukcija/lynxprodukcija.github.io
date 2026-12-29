@@ -5,7 +5,7 @@ Statički sajt (HTML, CSS, JavaScript, Three.js r128). Nema build koraka. Biblio
 ```
 index.html         struktura i sekcije Radovi, Usluge, Kontakt (sadržaj ide u .content)
 css/style.css      izgled (boje su u :root)
-js/config.js       kugle: nazivi, brojevi, boje i položaji, posebno za telefon i računar
+js/config.js       kugle, raspored pre razbijanja, prvi udarac i rupe
 js/physics.js      kotrljanje, sudari, mantinele, rupe
 js/scene.js        sala, sto, kugle, štap, svetlo
 js/app.js          tok: udarac, meni, kamera, prelazi

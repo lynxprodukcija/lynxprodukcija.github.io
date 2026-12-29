@@ -1,4 +1,4 @@
-/* Tok sajta: početak -> udarac -> meni sa tri kugle -> udarac -> sekcija -> nazad na sto.
+/* Tok sajta: početak -> pogled igrača i razbijanje -> meni sa tri kugle -> udarac -> sekcija -> nazad na sto.
    Sadržaj sekcija je običan HTML u index.html (#s-radovi, #s-usluge, #s-kontakt).
    Za kod koji treba da se pokrene po ulasku ili izlasku:
      document.addEventListener("lynx:enter", e => e.detail.id)   i   "lynx:leave"            */
@@ -62,8 +62,13 @@
   S.forEach(function (s, i) { var b = P.makeBall(s.id, 0.1); b.mesh = stage.addBall(s.id, i + 1, s.color, s.number); b.idx = i + 1; b.y = 0; b.show = false; b.sim = false; B[s.id] = b; all.push(b); });
   var phys = [];
   function put(b, p) { b.x = p.x; b.z = p.z; b.y = 0; b.vx = b.vz = b.vy = 0; b.potted = null; b.lock = null; b.show = true; }
-  function at(id) { var a = lay.balls[id].at; return P.toTable(a[0], a[1], portrait); }
-  function pocket(id) { return P.pocketAt(lay.balls[id].rupa, portrait); }
+  function pocket(id) { return P.pocketAt(lay.rupe[id], true); }
+  /* Razbijanje se unapred izračuna: zna se gde svaka kugla staje i koliko se okrene, pa broj na kraju gleda u igrača. */
+  function planBreak() {
+    var rot = {}; all.forEach(function (b) { rot[b.id] = new T.Quaternion(); });
+    brk = P.breakShot(lay, function (list) { list.forEach(function (b) { spin(b, P.STEP, rot[b.id]); }); });
+    brk.rot = rot;
+  }
 
   /* broj okrenut ka kameri */
   function facing(el, az, lift, out) {
@@ -72,25 +77,24 @@
     v3.crossVectors(v2, v1); m4.makeBasis(v3, v2, v1); return (out || new T.Quaternion()).setFromRotationMatrix(m4);
   }
   /* kotrljanje do zadate tačke tako da broj na kraju gleda u kameru */
-  function rollTo(b, from, to, dur, pop, end) {
+  function rollTo(b, from, to, dur, end) {
     var dx = to.x - from.x, dz = to.z - from.z, L = Math.hypot(dx, dz), ax = new T.Vector3(dz / L, 0, -dx / L);
     b.show = true; b.potted = null; b.sim = false;
     return tween(dur, function (k) {
       b.x = from.x + dx * k; b.z = from.z + dz * k;
-      b.y = pop ? -0.3 * Math.pow(Math.max(0, 1 - k * L / 0.3), 2) : 0;
       b.mesh.quaternion.setFromAxisAngle(ax, -(1 - k) * L / b.r).multiply(end);
     }, out);
   }
-  function rollFree(b, dt) {
+  function spin(b, dt, q) {
     var v = Math.hypot(b.vx, b.vz); if (!v) return;
-    v1.set(b.vz / v, 0, -b.vx / v); q1.setFromAxisAngle(v1, v * dt / b.r); b.mesh.quaternion.premultiply(q1);
+    v1.set(b.vz / v, 0, -b.vx / v); q1.setFromAxisAngle(v1, v * dt / b.r); q.premultiply(q1);
   }
   function sink(b, dt) {           // upadanje u rupu
     var p = b.potted; b.vy = (b.vy || 0) - 7 * dt; b.y += b.vy * dt;
     b.vx *= 1 - 3 * dt; b.vz *= 1 - 3 * dt; b.x += b.vx * dt; b.z += b.vz * dt;
     var dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), m = Math.max(0.02, p.r - b.r * 0.92);
     if (d > m) { b.x = p.x + dx / d * m; b.z = p.z + dz / d * m; b.vx *= 0.6; b.vz *= 0.6; }
-    rollFree(b, dt); if (b.y < -0.45) b.show = false;
+    spin(b, dt, b.mesh.quaternion); if (b.y < -0.45) b.show = false;
   }
 
   /* ================= štap ================= */
@@ -108,15 +112,16 @@
   }
 
   /* ================= kamera ================= */
-  var KEYS = ["x", "y", "z", "d", "el", "az", "sx", "sy"], cam = {}, vel = {}, goal = {}, ease = 1, pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  var KEYS = ["x", "y", "z", "d", "el", "az", "sx", "sy", "fov"], cam = {}, vel = {}, goal = {}, ease = 1, pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   var D = Math.PI / 180, size = { w: 1, h: 1 }, probe = new T.PerspectiveCamera(32, 1, 0.03, 60), poses = {};
   function view(c, o) {
+    if (c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); }
     var ce = Math.cos(o.el); c.position.set(o.x + Math.sin(o.az) * ce * o.d, o.y + Math.sin(o.el) * o.d, o.z + Math.cos(o.az) * ce * o.d);
     c.lookAt(v1.set(o.x, o.y, o.z)); c.updateMatrixWorld();
   }
   /* rastojanje i pomeraj tako da sve zadate tačke stanu u okvir (px od ivica ekrana) */
-  function fit(points, el, az, m) {
-    var c = P.toTable(0, 0, portrait), o = { x: c.x, y: 0, z: c.z, el: el, az: az, sx: 0, sy: 0, d: 8 }, lo = 1.5, hi = 26, b;
+  function fit(points, el, az, m, fov) {
+    var c = P.toTable(0, 0, portrait), o = { x: c.x, y: 0, z: c.z, el: el, az: az, sx: 0, sy: 0, d: 8, fov: fov }, lo = 0.6, hi = 26, b;
     var bw = 2 - 2 * (m.l + m.r) / size.w, bh = 2 - 2 * (m.t + m.b) / size.h;
     points.forEach(function (p) { o.x += p.x / points.length; o.z += p.z / points.length; });
     function box() { view(probe, o); var x0 = 9, x1 = -9, y0 = 9, y1 = -9; points.forEach(function (p) { v2.set(p.x, p.y || 0, p.z).project(probe); x0 = Math.min(x0, v2.x); x1 = Math.max(x1, v2.x); y0 = Math.min(y0, v2.y); y1 = Math.max(y1, v2.y); }); return [x0, x1, y0, y1]; }
@@ -125,16 +130,27 @@
     o.sx = (m.l - m.r) / size.w - (b[0] + b[1]) / 2; o.sy = (m.b - m.t) / size.h - (b[2] + b[3]) / 2; return o;
   }
   function corners(u, v0, v1_, y) { return [[-u, v0], [u, v0], [-u, v1_], [u, v1_]].map(function (a) { var p = P.toTable(a[0], a[1], portrait); p.y = y; return p; }); }
+  /* pogled igrača: kamera je tačno iza bele, na pravcu štapa, pa je bela uvek na sredini ekrana */
+  function player(from, dir, targets, m, el, back) {
+    var pts = [{ x: from.x, y: 0, z: from.z }].concat(targets.map(function (t) { return { x: t.x, y: lay.r, z: t.z }; })), along = 0;
+    pts.forEach(function (p) { along += ((p.x - from.x) * dir.x + (p.z - from.z) * dir.z) / pts.length; });
+    var o = { x: from.x + dir.x * along, y: 0, z: from.z + dir.z * along, el: el * D, az: Math.atan2(-dir.x, -dir.z), sx: 0, sy: 0, fov: portrait ? 52 : 38 };
+    var bw = 1 - 2 * m.side / size.w, bh = 2 - 2 * (m.t + m.b) / size.h, lo = (along + 0.75) / Math.cos(o.el), hi = 14, x, y0, y1;
+    function box() { view(probe, o); x = 0; y0 = 9; y1 = -9; pts.forEach(function (p) { v2.set(p.x, p.y, p.z).project(probe); x = Math.max(x, Math.abs(v2.x)); y0 = Math.min(y0, v2.y); y1 = Math.max(y1, v2.y); }); }
+    for (var i = 0; i < 22; i++) { o.d = (lo + hi) / 2; box(); if (x > bw || y1 - y0 > bh) lo = o.d; else hi = o.d; }
+    o.d = hi * (back || 1); box(); o.sy = (m.b - m.t) / size.h - (y0 + y1) / 2; return o;
+  }
   function buildPoses() {
-    var az = portrait ? -90 * D : 0, short = size.h < 480, el = (portrait ? 70 : 56) * D;
-    var ex = portrait ? [1.4, 2.4] : [2.4, 1.4];
-    poses.az = az;
-    poses.home = fit(corners(ex[0], -ex[1], ex[1], 0.17), el, az, portrait ? { l: 10, r: 10, t: 74, b: 34 } : { l: 30, r: 30, t: short ? 14 : 70, b: short ? 10 : 34 });
-    poses.menu = portrait ? fit(corners(1.27, -1.75, 2.28, 0.17), 64 * D, az, { l: 6, r: 6, t: 76, b: 24 })
-      : fit(corners(2.4, -0.95, 1.4, 0.17), 50 * D, az, { l: 30, r: 30, t: short ? 14 : 76, b: short ? 14 : 40 });
+    var az = portrait ? -90 * D : 0, short = size.h < 480, h = size.h, side = portrait ? 58 : size.w * 0.26, bl = brk.rest, st = brk.start;
+    var ex = portrait ? [1.4, 2.4] : [2.4, 1.4], list = S.map(function (s) { return bl[s.id]; });
+    poses.home = fit(corners(ex[0], -ex[1], ex[1], 0.17), (portrait ? 70 : 56) * D, az, portrait ? { l: 10, r: 10, t: 74, b: 34 } : { l: 30, r: 30, t: short ? 14 : 70, b: short ? 10 : 34 }, portrait ? 32 : 30);
+    poses.brk = player(st.bela, brk.dir, S.map(function (s) { return st[s.id]; }), { side: portrait ? 62 : side, t: h * 0.34, b: h * 0.27 }, 24);
+    var mx = 0, mz = 0; list.forEach(function (p) { mx += p.x / 3 - bl.bela.x / 3; mz += p.z / 3 - bl.bela.z / 3; }); var l = Math.hypot(mx, mz);
+    poses.dir = { x: mx / l, z: mz / l };
+    poses.menu = player(bl.bela, poses.dir, list, { side: side, t: h * (short ? 0.24 : 0.3), b: h * 0.22 }, portrait ? 27 : 23);
     /* krupni kadar u sekciji */
-    var tn = Math.tan(probe.fov / 2 * D), px = portrait ? Math.min(size.w * 0.6, size.h * 0.32) : Math.min(size.h * 0.56, size.w * 0.34);
-    poses.page = { x: 0, y: lay.r, z: 0, el: (portrait ? 13 : 11) * D, az: az + (portrait ? 0 : -8 * D), d: lay.r / (tn * px / size.h), sx: portrait ? 0 : 0.42, sy: portrait ? 0.34 : 0.04 };
+    var pf = portrait ? 32 : 30, tn = Math.tan(pf / 2 * D), px = portrait ? Math.min(size.w * 0.6, size.h * 0.32) : Math.min(size.h * 0.56, size.w * 0.34);
+    poses.page = { x: 0, y: lay.r, z: 0, el: (portrait ? 13 : 11) * D, az: az + (portrait ? 0 : -8 * D), d: lay.r / (tn * px / size.h), sx: portrait ? 0 : 0.42, sy: portrait ? 0.34 : 0.04, fov: pf };
   }
   function look(o, time) { KEYS.forEach(function (k) { goal[k] = o[k]; }); ease = time; }
   function cut(o) { KEYS.forEach(function (k) { cam[k] = goal[k] = o[k]; vel[k] = 0; }); }
@@ -182,14 +198,16 @@
     S.forEach(function (s) { btn[s.id].classList.remove("hot"); });
   }
   function setupHome() {
-    all.forEach(function (b) { b.show = false; b.r = lay.r; }); put(W, brk.from); W.mesh.quaternion.setFromEuler(new T.Euler(0.5, 0.6, 0.3));
-    cue.on = true; cue.x = W.x; cue.z = W.z; cue.dx = brk.dir.x; cue.dz = brk.dir.z; buttons(false); whiteBtn(true);
+    all.forEach(function (b) {
+      b.r = lay.r; put(b, brk.start[b.id]);
+      if (b !== W) facing(poses.menu.el, poses.menu.az, 0.1, b.mesh.quaternion).premultiply(q1.copy(brk.rot[b.id]).invert());
+    });
+    W.mesh.quaternion.setFromEuler(new T.Euler(0.5, 0.6, 0.3));
+    cue.on = true; cue.x = W.x; cue.z = W.z; cue.dx = brk.dir.x; cue.dz = brk.dir.z; buttons(false); whiteBtn(true); stage.U.uFill.value = 0.05;
   }
-  function setupMenu(except) {
-    all.forEach(function (b) { b.show = true; b.r = lay.r; }); put(W, brk.rest);
-    S.forEach(function (s) { put(B[s.id], at(s.id)); facing(poses.menu.el, poses.az, 0.1, B[s.id].mesh.quaternion); if (s.id === except) B[s.id].show = false; });
-    var a = P.toTable(portrait ? 0.24 : 1, portrait ? 1 : 0.12, portrait), l = Math.hypot(a.x, a.z);
-    cue.on = true; cue.x = W.x; cue.z = W.z; cue.dx = a.x / l; cue.dz = a.z / l; cue.gap = 0.09; cue.lift = 0; whiteBtn(false); stage.U.uFill.value = 0.05;
+  function setupMenu() {
+    all.forEach(function (b) { b.r = lay.r; put(b, brk.rest[b.id]); if (b !== W) facing(poses.menu.el, poses.menu.az, 0.1, b.mesh.quaternion); });
+    cue.on = true; cue.x = W.x; cue.z = W.z; cue.dx = poses.dir.x; cue.dz = poses.dir.z; cue.gap = 0.09; cue.lift = 0; whiteBtn(false); stage.U.uFill.value = 0.05;
   }
   function setupPage(id) {
     all.forEach(function (b) { b.show = false; b.r = lay.r; }); cue.on = false; put(B[id], { x: 0, z: 0 }); stage.U.uFill.value = 0.2;
@@ -201,25 +219,21 @@
   async function strike(dx, dz, speed, special) {
     await tween(special ? 0.5 : 0.36, function (k) { cue.gap = 0.06 + 0.3 * k; });
     await tween(0.085, function (k) { cue.gap = 0.36 - 0.36 * k; }, function (k) { return k * k; });
-    W.vx = dx * speed; W.vz = dz * speed; phys = all.filter(function (b) { return b.show; });
+    W.vx = dx * speed; W.vz = dz * speed; acc = 0;
+    phys = [W].concat(lay.rack.map(function (q) { return B[q[0]]; }));      // isti redosled kao u proračunu
     tween(0.7, function (k) { cue.gap = 0.36 * k; cue.lift = 0.5 * k * k; }, out).then(function () { cue.on = false; });
   }
   async function breakShot() {
     if (state !== "home") return;
     clean(); setState("shot"); broken = true; put(W, { x: W.x, z: W.z });
     if (calm) { veil.classList.remove("off"); await wait(0.35); setupMenu(); cut(poses.menu); veil.classList.add("off"); if (hashId() == null) location.hash = "sto"; openMenu(); return; }
-    look(mod(poses.home, { d: poses.home.d * 0.95 }), 0.5);
+    /* kamera se spušta iza štapa, pa igrač razbija */
+    look(poses.brk, 0.4); await wait(1.15);
     await strike(brk.dir.x, brk.dir.z, brk.speed); whiteBtn(false);
-    slow = 1.25; look(poses.menu, 1.0);
-    await wait(0.5);
-    /* tri kugle izlaze iz rupa, crna poslednja */
-    var list = S.map(function (s, i) {
-      return wait(i * 0.3 + (s.special ? 0.15 : 0)).then(function () { var b = B[s.id]; b.r = lay.r; b.vx = b.vz = 0; return rollTo(b, P.pocketAt(lay.balls[s.id].from, portrait), at(s.id), 1.05, true, facing(poses.menu.el, poses.az, 0.1)); });
-    });
-    await Promise.all(list); await until(function () { return !W.vx && !W.vz; }, 2);
-    phys = []; slow = 1; W.x = brk.rest.x; W.z = brk.rest.z;
-    var q = W.mesh.quaternion.clone(); setupMenu(); W.mesh.quaternion.copy(q);
-    var g0 = 0.8; cue.gap = g0; tween(0.5, function (k) { cue.gap = g0 + (0.09 - g0) * k; }, out);
+    await wait(0.45); look(poses.menu, 0.7);
+    await until(function () { return all.every(function (b) { return !b.vx && !b.vz; }); }, 6);
+    phys = []; var q = W.mesh.quaternion.clone(); setupMenu(); W.mesh.quaternion.copy(q);
+    tween(0.45, function (k) { cue.gap = 0.8 - 0.71 * k; }, out);
     location.hash = "sto"; openMenu();
   }
 
@@ -231,9 +245,9 @@
     if (calm) { jump(id); return; }
     tween(0.3, function (k) { U.uAim.value = keep.w + (1 - keep.w) * k; U.uRings.value[1].w = 0.6; });
     if (sp) dim(0.62, 0.12, 0.8);
-    var mx = (W.x + b.x) / 2, mz = (W.z + b.z) / 2;
-    look(mod(poses.menu, { x: mx, y: 0.05, z: mz, d: poses.menu.d * (sp ? 0.5 : 0.62), el: poses.menu.el - (sp ? 24 : 12) * D, sx: 0, sy: 0 }), sp ? 0.62 : 0.5);
-    await aimCue(a.x, a.z, sp ? 0.55 : 0.4);
+    var h = size.h, side = portrait ? 70 : size.w * 0.3, eye = player(W, a, [{ x: b.x, z: b.z }], { side: side, t: h * 0.36, b: h * 0.26 }, sp ? 21 : 25, 1.08);
+    look(eye, sp ? 0.5 : 0.4);
+    await aimCue(a.x, a.z, sp ? 0.75 : 0.6);
     b.lock = p; var hit = false; onHit = function (A, X) { if (A === W && X === b) hit = true; };
     await strike(a.x, a.z, 4.4, sp);
     tween(0.25, function (k) { U.uAim.value = 1 - k; U.uRings.value[1].w = 0.6 * (1 - k); });
@@ -242,9 +256,11 @@
     var hx = b.x, hz = b.z; slow = sp ? 0.14 : 0.28;
     tween(sp ? 0.75 : 0.42, function (k) { slow = (sp ? 0.14 : 0.28) + (sp ? 0.8 : 0.72) * k; }, function (k) { return k * k * k; });
     if (sp) tween(0.9, function (k) { U.uRings.value[0].set(hx, hz, 0.12 + k * 0.75, 0.9 * (1 - k) * (1 - k)); }, out);
-    look(mod(poses.menu, { x: p.x * 0.96, y: 0, z: p.z * 0.96, d: poses.menu.d * 0.3, el: 58 * D, sx: 0, sy: 0 }), sp ? 0.6 : 0.5);
+    /* igrač ispravi pogled za kuglom i prati je do rupe */
+    var pa = Math.atan2(hx - p.x, hz - p.z), da = Math.atan2(Math.sin(pa - eye.az), Math.cos(pa - eye.az));
+    look(mod(eye, { x: (hx + p.x * 2) / 3, y: 0, z: (hz + p.z * 2) / 3, d: eye.d * 0.92, el: 25 * D, az: eye.az + da * 0.7, sx: 0, sy: 0.05 }), sp ? 0.6 : 0.42);
     await until(function () { return b.potted; }, 2.6);
-    slow = 0.8; look(mod(goal, { x: p.x, y: -0.25, z: p.z, d: 0.2, el: 80 * D }), 0.26);
+    slow = 0.8; look(mod(goal, { x: p.x, y: -0.25, z: p.z, d: 0.22, el: 66 * D }), 0.26);
     await wait(0.12); veil.classList.remove("off"); await wait(0.36);
     enter(id);
   }
@@ -257,7 +273,7 @@
     if (calm) { cut(o); lit.table = 0.9; lit.room = 0.7; stage.light(0.9, 0.7); }
     else {
       cut(mod(o, { d: o.d * 1.35, el: o.el + 12 * D, az: o.az + 16 * D })); look(o, 0.75); dim(0.9, 0.7, 1.1);
-      var r = P.toTable(portrait ? -0.75 : 0.9, portrait ? 0.1 : 0.12, portrait), b = B[id]; rollTo(b, r, { x: 0, z: 0 }, 1.25, false, b.mesh.quaternion.clone());
+      var r = P.toTable(portrait ? -0.75 : 0.9, portrait ? 0.1 : 0.12, portrait), b = B[id]; rollTo(b, r, { x: 0, z: 0 }, 1.25, b.mesh.quaternion.clone());
     }
     veil.classList.add("off"); showPage(id);
   }
@@ -266,12 +282,11 @@
   }
   async function toTable() {
     var id = current; run++; setState("shot"); veil.classList.remove("off"); await wait(0.36);
-    clean(); hidePage(); current = null; setupMenu(id); buttons(false); lit.table = 0.5; lit.room = 0.4; dim(1, 1, 0.8);
+    clean(); hidePage(); current = null; setupMenu(); buttons(false); lit.table = 0.5; lit.room = 0.4; dim(1, 1, 0.8);
     if (hashId()) location.hash = "sto";
-    if (calm) { B[id].show = true; cut(poses.menu); veil.classList.add("off"); openMenu(); btn[id].focus({ preventScroll: true }); return; }
-    /* kugla se vraća iz rupe u koju je upala, a kamera izlazi za njom */
-    var p = pocket(id); cut(mod(poses.menu, { x: p.x, z: p.z, d: poses.menu.d * 0.24, el: 68 * D, sx: 0, sy: 0 })); look(poses.menu, 0.62); veil.classList.add("off");
-    await wait(0.12); await rollTo(B[id], p, at(id), 0.95, true, facing(poses.menu.el, poses.az, 0.1));
+    if (calm) { cut(poses.menu); veil.classList.add("off"); openMenu(); btn[id].focus({ preventScroll: true }); return; }
+    cut(mod(poses.menu, { d: poses.menu.d * 1.22, el: poses.menu.el + 12 * D })); look(poses.menu, 0.5); veil.classList.add("off");
+    await wait(0.6);
     openMenu(); btn[id].focus({ preventScroll: true });
   }
 
@@ -297,7 +312,7 @@
     if (e.key === "Escape" && state === "section") toTable();
     if (state !== "menu" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     /* desna strelica: kugla desno na ekranu, leva: kugla levo */
-    var order = S.map(function (s) { return s.id; }).sort(function (a, b) { return lay.balls[a].at[0] - lay.balls[b].at[0]; });
+    var order = S.map(function (s) { return s.id; }).sort(function (a, b) { return B[a].z - B[b].z; });
     var i = order.indexOf(hot), n = i < 0 ? (e.key === "ArrowRight" ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)));
     e.preventDefault(); btn[order[n]].focus({ preventScroll: true }); hover(order[n]);
   });
@@ -311,10 +326,10 @@
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
     var w = body.clientWidth, h = body.clientHeight; if (!w || !h) return;
-    var was = portrait, first = !lay; size.w = w; size.h = h; portrait = w < h; lay = portrait ? C.portrait : C.landscape;
+    var was = portrait, first = !lay; size.w = w; size.h = h; portrait = w < h; lay = C;
     stage.renderer.setPixelRatio(dpr); stage.renderer.setSize(w, h, false);
-    [probe, stage.camera].forEach(function (c) { c.fov = portrait ? 32 : 30; c.aspect = w / h; c.updateProjectionMatrix(); });
-    brk = P.breakShot(lay, portrait); buildPoses();
+    [probe, stage.camera].forEach(function (c) { c.aspect = w / h; c.updateProjectionMatrix(); });
+    if (!brk) { all.forEach(function (b) { b.r = lay.r; }); planBreak(); } buildPoses();
     if (first) { stage.setOrientation(portrait); return; }
     if (was !== portrait) {        // okrenut telefon: isti korak, novi raspored
       stage.setOrientation(portrait); clean(); lit.table = lit.room = 0.9; stage.light(0.9, 0.9); veil.classList.add("off");
@@ -340,8 +355,8 @@
     runJobs(dt);
     if (phys.length) {
       var sdt = dt * slow, n; acc += sdt; n = Math.floor(acc / P.STEP); acc -= n * P.STEP;
-      while (n-- > 0) P.step(phys, onHit);
-      phys.forEach(function (b) { if (b.potted) sink(b, sdt); else rollFree(b, sdt); });
+      while (n-- > 0) { P.step(phys, onHit); phys.forEach(function (b) { if (!b.potted) spin(b, P.STEP, b.mesh.quaternion); }); }
+      phys.forEach(function (b) { if (b.potted) sink(b, sdt); });
     }
     hop(dt);
     var U = stage.U;
@@ -353,7 +368,7 @@
       b.mesh.visible = b.show; b.mesh.scale.setScalar(b.r); b.mesh.position.set(b.x, b.r + b.y, b.z);
       U.uBalls.value[b.idx].set(b.x, b.r + b.y, b.z, b.show ? b.r : 0);
     });
-    stage.lamps.forEach(function (l) { l.visible = state !== "section"; });   // krupni kadar: lampa ne sme iza logoa
+    stage.lamps.forEach(function (l) { l.visible = stage.walls.visible = state !== "section"; });   // krupni kadar: lampa ne sme iza logoa
     placeCue(); stage.dust.rotation.y = clock * 0.012; stage.dust.position.y = Math.sin(clock * 0.2) * 0.08;
     moveCam(dt); stage.renderer.render(stage.scene, stage.camera);
     track(white, W); S.forEach(function (s) { track(btn[s.id], B[s.id]); });

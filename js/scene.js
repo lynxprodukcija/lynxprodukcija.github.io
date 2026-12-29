@@ -289,6 +289,20 @@
     place(booth(), [1.7, 4.6, 0, 0], [3.9, 3.5, 0, 0]); place(round(), [2.3, 0.6, 0, 0], [4.7, 0.6, 0, 0]);
     place(rug, [1.7, -4.4, 0, 0.12], [4.6, -2.7, 0, 0.1]);
 
+    /* zidovi: vide se tek iz ugla igrača */
+    var wallMat = new T.MeshBasicMaterial({ map: texture(canvas(1024, 384, function (x, w, h) {
+      var g1 = x.createLinearGradient(0, 0, 0, h); g1.addColorStop(0, "#040504"); g1.addColorStop(1, "#0d1512"); x.fillStyle = g1; x.fillRect(0, 0, w, h);
+      x.fillStyle = "#130c08"; x.fillRect(0, h * 0.56, w, h); x.fillStyle = "#24170f"; x.fillRect(0, h * 0.55, w, 7);
+      for (var i = 0; i < 8; i++) { x.strokeStyle = "#050302"; x.lineWidth = 4; x.strokeRect(i * 128 + 16, h * 0.62, 96, h * 0.31); x.strokeStyle = "#22160e"; x.lineWidth = 1.5; x.strokeRect(i * 128 + 20, h * 0.62 + 4, 88, h * 0.31 - 8); }
+      x.globalCompositeOperation = "lighter";
+      [256, 768].forEach(function (a) { var q = x.createRadialGradient(a, h * 0.36, 4, a, h * 0.36, 190); q.addColorStop(0, "rgba(190,112,44,.75)"); q.addColorStop(0.3, "rgba(120,62,22,.32)"); q.addColorStop(1, "rgba(60,26,8,0)"); x.fillStyle = q; x.fillRect(0, 0, w, h); });
+    })), fog: false });
+    var walls = new T.Group(); scene.add(walls);
+    [[0, -7.4, 0], [0, 7.4, Math.PI], [-7.4, 0, Math.PI / 2], [7.4, 0, -Math.PI / 2]].forEach(function (a) {
+      var o = new T.Group(); o.position.set(a[0], FLOOR, a[1]); o.rotation.y = a[2]; walls.add(o); add(new T.PlaneGeometry(14.8, 5.55), wallMat, o).position.y = 2.77;
+      [-3.7, 3.7].forEach(function (x) { var c = new T.Group(); c.position.set(x, 3.5, 0.12); o.add(c); var m = lathe([[0.05, -0.12], [0.1, 0.1], [0.12, 0.16]], brass, c); m.material.side = T.DoubleSide; add(new T.SphereGeometry(0.07, 12, 8), bulbMat, c).position.y = 0.14; glow(c, 1.6, 0.16, 0.8); });
+    });
+
     /* prašina u svetlu */
     var dn = 70, dp = new Float32Array(dn * 3), rr = rng(5); for (var i = 0; i < dn; i++) { dp[i * 3] = (rr() - 0.5) * 5; dp[i * 3 + 1] = 0.3 + rr() * 2; dp[i * 3 + 2] = (rr() - 0.5) * 3; }
     var dg = new T.BufferGeometry(); dg.setAttribute("position", new T.BufferAttribute(dp, 3));
@@ -326,7 +340,7 @@
     })();
 
     var api = {
-      renderer: renderer, scene: scene, camera: camera, U: U, cue: cue, cueLength: CUE, balls: {}, dust: dust, lamps: lamps,
+      renderer: renderer, scene: scene, camera: camera, U: U, cue: cue, cueLength: CUE, balls: {}, dust: dust, lamps: lamps, walls: walls,
       addBall: function (id, idx, color, number) { return (api.balls[id] = ball(idx, number ? ballTex(color, String(number)) : cueBallTex(), number ? color : "#f7f1e3")); },
       setOrientation: function (portrait) {
         room.rotation.y = portrait ? -Math.PI / 2 : 0;
@@ -339,7 +353,7 @@
         spots.forEach(function (s) { s.intensity = 1.5 * k; }); U.uLamp.value = k;
         warm.forEach(function (l) { l.intensity = 0.85 * roomK; }); hemi.intensity = 0.06 + 0.2 * roomK;
         glows.forEach(function (s) { s.material.opacity = s.userData.k * roomK; }); bulbMat.color.copy(col("#ffd79a")).multiplyScalar(0.1 + 2.9 * roomK);
-        dustMat.opacity = 0.35 * k;
+        wallMat.color.setScalar(roomK); dustMat.opacity = 0.35 * k;
       }
     };
     api.light(0, 0);

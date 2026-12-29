@@ -1,10 +1,9 @@
 /*
   PODEŠAVANJA BILIJARA
-  Položaji su u koordinatama ekrana: [desno, gore], (0,0) je sredina stola.
-  Telefon (uspravno):  desno od -1 do 1, gore od -2 do 2.
-  Računar (položeno):  desno od -2 do 2, gore od -1 do 1.
-  "rupa" je rupa u koju kugla ulazi: znak [desno, gore].
-  Posle izmene položaja pokreni: node tools/check-shots.js
+  Položaji su iz ugla igrača koji stoji iza bele kugle: [desno, napred], (0,0) je sredina stola.
+  Desno ide od -1 do 1, napred od -2 do 2. Isti raspored važi za telefon i računar.
+  Bela prvo razbije tri kugle, pa položaj kugli u meniju zavisi od "rack", "home" i "break".
+  Posle svake izmene ovih brojeva pokreni: node tools/check-shots.js
 */
 window.LYNX_TABLE = {
   sections: [
@@ -12,25 +11,13 @@ window.LYNX_TABLE = {
     { id: "usluge",  label: "Usluge",  number: 3, color: "#c3161c" },
     { id: "kontakt", label: "Kontakt", number: 8, color: "#0b0b0d", special: true }
   ],
-  portrait: {
-    r: 0.138,
-    home: [0.05, -0.5],
-    /* prvi udarac: ugao od "gore" udesno (stepeni) i brzina */
-    break: { angle: 35, speed: 4.7 },
-    balls: {
-      radovi:  { at: [-0.46, 0.18], rupa: [-1, 1], from: [-1, 0] },
-      usluge:  { at: [0.46, 0.18],  rupa: [1, 1],  from: [1, 0] },
-      kontakt: { at: [0.08, 0.95],    rupa: [1, 1],  from: [1, 1] }
-    }
-  },
-  landscape: {
-    r: 0.105,
-    home: [-0.5, -0.12],
-    break: { angle: 53, speed: 4.85 },
-    balls: {
-      radovi:  { at: [0.0, 0.4],   rupa: [1, 1],  from: [0, 1] },
-      usluge:  { at: [0.68, -0.3], rupa: [1, -1], from: [0, -1] },
-      kontakt: { at: [1.25, 0.36], rupa: [1, 1], from: [1, 1] }
-    }
-  }
+  r: 0.13,
+  home: [0.05632286269977821, -0.8542053665985379],                 // bela na početku
+  break: { at: [-0.2507273503505707, -0.3224699072411609], speed: 4.631707724245129 },   // tačka gađanja i brzina
+  rack: [                                                           // tri kugle zajedno, pre razbijanja
+    ["usluge",  -0.0672436673972959, -0.3224699072411609],
+    ["radovi",  -0.1987436673972959, -0.0946983072411609],
+    ["kontakt",  0.0642563326027041, -0.0946983072411609]
+  ],
+  rupe: { radovi: [-1, 1], usluge: [1, 1], kontakt: [1, 1] }        // u koju rupu ide koja kugla
 };

@@ -65,13 +65,19 @@
     return moving;
   }
 
-  /* Prvi udarac: bela od početnog mesta do mesta sa kog se gađa meni. */
-  function breakShot(c, portrait) {
-    var b = makeBall("bela", c.r), h = toTable(c.home[0], c.home[1], portrait), a = c.break.angle * Math.PI / 180;
-    var d = toTable(Math.sin(a), Math.cos(a), portrait), n = 0;
-    b.x = h.x; b.z = h.z; b.vx = d.x * c.break.speed; b.vz = d.z * c.break.speed;
-    while (step([b]) && !b.potted && n++ < 5000);
-    return { from: h, dir: d, speed: c.break.speed, rest: { x: b.x, z: b.z }, potted: b.potted };
+  /* Razbijanje: vraća mesto svake kugle kad se sve zaustavi. onStep služi za praćenje rotacije. */
+  function rack(c) {
+    var w = makeBall("bela", c.r), h = toTable(c.home[0], c.home[1], true), t = toTable(c.break.at[0], c.break.at[1], true);
+    var dx = t.x - h.x, dz = t.z - h.z, d = Math.hypot(dx, dz); w.x = h.x; w.z = h.z;
+    return { dir: { x: dx / d, z: dz / d }, balls: [w].concat(c.rack.map(function (q) { var b = makeBall(q[0], c.r), p = toTable(q[1], q[2], true); b.x = p.x; b.z = p.z; return b; })) };
+  }
+  function breakShot(c, onStep) {
+    var k = rack(c), w = k.balls[0], n = 0, rest = {}, start = {}, ok = true;
+    k.balls.forEach(function (b) { start[b.id] = { x: b.x, z: b.z }; });
+    w.vx = k.dir.x * c.break.speed; w.vz = k.dir.z * c.break.speed;
+    do { n++; var go = step(k.balls); if (onStep) onStep(k.balls); } while (go && n < 5000);
+    k.balls.forEach(function (b) { rest[b.id] = { x: b.x, z: b.z }; if (b.potted) ok = false; });
+    return { dir: k.dir, speed: c.break.speed, start: start, rest: rest, ok: ok, time: n * STEP };
   }
 
   g.LynxPhysics = { breakShot: breakShot, L: L, W: W, GAP: GAP, SIDE: SIDE, STEP: STEP, ROLL: ROLL, POCKETS: POCKETS, toTable: toTable, pocketAt: pocketAt, makeBall: makeBall, aim: aim, step: step };
