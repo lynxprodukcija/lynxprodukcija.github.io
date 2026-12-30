@@ -101,14 +101,28 @@
     var cGold = col(GOLD), cDim = col("#5b412a"), cIvory = col("#eadfc6"), cTmp = new T.Color();
 
     /* ================= SCENE ================= */
-    /* Montaža: traka sa kadrovima se seče na dva mesta, srednji deo ide na kraj i rez se zatvara. */
+    /* Montaža: vremenska linija kao u programu za montažu. Snimak se seče na dva mesta, srednji deo ide na kraj i rez se zatvara. */
     function montaza(k) {
-      var P = 7.4, w = 1.13, n = 20, tx = tex("assets/usluge/kadrovi.jpg"), edge = k.coal({ roughness: 0.3 }), face = k.std({ map: tx, roughness: 0.32, metalness: 0, envMapIntensity: 0.35 }), clips = [], r = rng(5);
-      for (var i = 0; i < 3; i++) { var c = new T.Group(); k.group.add(c); k.add(slab(w - 0.004, 0.66, 0.12, 0.035, [i / 3 + 0.002, 0, (i + 1) / 3 - 0.002, 1]), [face, edge], c); clips.push({ o: c, a: [] }); for (var j = 0; j < n; j++) { var u = (j + 0.5) / n; clips[i].a.push((0.1 + 0.34 * r()) * (0.45 + 0.55 * Math.sin(u * Math.PI)) * (i === 1 ? 0.8 : 1.1)); } }
-      var wave = bars(k, n * 3, 0.026, 0.03), head = new T.Group(); k.group.add(head);
-      k.add(new T.BoxGeometry(0.02, 1.52, 0.02), k.lit({ color: col("#ffc25e").multiplyScalar(1.6) }), head).position.y = -0.04; var cap = k.add(new T.ConeGeometry(0.085, 0.15, 4), k.gold(), head); cap.rotation.x = Math.PI; cap.position.y = 0.74;
-      var hg = k.halo(1, head); hg.scale.set(0.5, 2.3, 1); hg.position.z = 0.02; var flash = k.halo(1); flash.position.z = 0.16;
-      return { still: 2.55, turn: -0.3, update: function (t) {
+      var P = 7.4, w = 1.13, n = 20, r = rng(5), clips = [], COL = ["#7d5cf0", "#1f9fd8", "#e2508f"], BLUE = col("#3b9dff"), cLow = col("#1d7a58"), cHigh = col("#8df0bf");
+      function draw(W, H, f) { var c = document.createElement("canvas"); c.width = W; c.height = H; f(c.getContext("2d"), W, H); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+      function flat(t) { return k.std({ map: t, color: new T.Color(0.42, 0.45, 0.52), emissiveMap: t, emissive: new T.Color(0.3, 0.3, 0.3), roughness: 0.55, metalness: 0, envMapIntensity: 0.12 }); }
+      function clipTex(i) { return draw(512, 300, function (x, W, H) {      // klip: boja, traka sa nazivom i linija sa ključnim tačkama
+        x.fillStyle = COL[i]; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(0,0,0,.2)"; x.fillRect(0, 0, W, 74); x.fillStyle = "rgba(255,255,255,.13)"; x.fillRect(0, 74, W, 3);
+        x.fillStyle = "rgba(10,8,20,.8)"; x.fillRect(22, 18, 54, 40); x.font = "italic 700 30px Manrope,Arial,sans-serif"; x.textBaseline = "middle"; x.textAlign = "center"; x.fillStyle = "#fff"; x.fillText("fx", 49, 38); x.textAlign = "left"; x.font = "700 34px Manrope,Arial,sans-serif"; x.fillStyle = "#0e0b18"; x.fillText("Kadar 0" + (i + 1) + ".mp4", 92, 40);
+        var y = [[190, 190, 130, 130], [130, 215, 215, 150], [150, 150, 200, 120]][i], X = [0, 170, 330, W]; x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 5; x.beginPath(); y.forEach(function (q, j) { x[j ? "lineTo" : "moveTo"](X[j], q); }); x.stroke(); x.fillStyle = "#fff"; [1, 2].forEach(function (j) { x.save(); x.translate(X[j], y[j]); x.rotate(Math.PI / 4); x.fillRect(-11, -11, 22, 22); x.restore(); }); }); }
+      /* tabla iza klipova: vreme, redovi V1 i A1 */
+      var PW = 4.06, PH = 2.06, L = -w * 1.5 - 0.36, board = draw(1624, 824, function (x, W, H) {
+        var u = W / PW, X0 = (L + 0.36 + PW / 2 + 0.14) * u; x.fillStyle = "#1b1b1f"; x.fillRect(0, 0, W, H); x.fillStyle = "#26262b"; x.fillRect(0, 0, W, 96); x.fillStyle = "#222227"; x.fillRect(0, 96, X0 - 12, H);
+        x.font = "700 40px Manrope,Arial,sans-serif"; x.textBaseline = "middle"; x.fillStyle = "#4aa8ff"; x.fillText("00:12", 20, 50); x.font = "500 24px Manrope,Arial,sans-serif";
+        for (var i = 0; i <= 30; i++) { var a = X0 + i * w * u * 0.1; x.fillStyle = i % 5 ? "#4b4b54" : "#8b8b96"; x.fillRect(a, i % 5 ? 76 : 60, 2, i % 5 ? 20 : 36); if (i % 10 === 0 && i < 30) x.fillText("00:0" + i / 10 * 4, a + 8, 34); }
+        x.fillStyle = "#34343b"; [96, 460, H - 60].forEach(function (y) { x.fillRect(0, y, W, 3); }); x.font = "700 38px Manrope,Arial,sans-serif"; [["V1", 285, "#3d7fc4"], ["A1", 612, "#3d7fc4"]].forEach(function (q) { x.fillStyle = q[2]; x.fillRect(22, q[1] - 32, 76, 64); x.fillStyle = "#fff"; x.fillText(q[0], 36, q[1] + 2); }); });
+      var pan = k.add(slab(PW, PH, 0.05, 0.05, [0, 0, 1, 1]), [flat(board), k.coal({ roughness: 0.3 })]); pan.position.set(-0.14, 1.14, -0.17);
+      for (var i = 0; i < 3; i++) { var c = new T.Group(), dark = k.std({ color: col(COL[i]).multiplyScalar(0.45), roughness: 0.4, metalness: 0.1, envMapIntensity: 0.4 }); k.group.add(c); k.add(slab(w - 0.008, 0.66, 0.12, 0.035, [0, 0, 1, 1]), [flat(clipTex(i)), dark], c); k.add(slab(w - 0.008, 0.56, 0.07, 0.03), k.std({ color: col("#0f4a3a"), roughness: 0.5, metalness: 0, envMapIntensity: 0.25 }), c).position.set(0, -0.7, -0.02); clips.push({ o: c, a: [] }); for (var j = 0; j < n; j++) { var u = (j + 0.5) / n; clips[i].a.push((0.1 + 0.34 * r()) * (0.45 + 0.55 * Math.sin(u * Math.PI)) * (i === 1 ? 0.8 : 1.1)); } }
+      var wave = bars(k, n * 3, 0.03, 0.03, k.std({ color: 0xffffff, metalness: 0, roughness: 0.5, envMapIntensity: 0.2 })), head = new T.Group(); k.group.add(head);
+      k.add(new T.BoxGeometry(0.018, 1.62, 0.02), k.lit({ color: BLUE.clone().multiplyScalar(1.3) }), head).position.y = -0.1; var cs = new T.Shape(); [[-0.085, 0.09], [0.085, 0.09], [0.085, -0.02], [0, -0.1], [-0.085, -0.02]].forEach(function (q, i) { cs[i ? "lineTo" : "moveTo"](q[0], q[1]); }); var cap = k.add(new T.ExtrudeGeometry(cs, { depth: 0.05, bevelEnabled: false }), k.std({ color: BLUE, emissive: col("#123f78"), roughness: 0.3, metalness: 0.1 }), head); cap.position.set(0, 0.74, -0.02);
+      var hg = k.halo(1, head); hg.material.color = col("#3f8fe0"); hg.scale.set(0.4, 2.3, 1); hg.position.z = 0.02; var flash = k.halo(1); flash.material.color = col("#cfe4ff"); flash.position.z = 0.16;
+      var all = new T.Group(); k.group.children.slice().forEach(function (m) { all.add(m); }); all.position.x = 0.15; k.group.add(all);      // tabla je šira levo, pa se sve pomeri da bude u sredini
+      return { still: 2.55, zoom: 0.88, turn: -0.26, update: function (t) {
         var c = Math.floor(t / P), p = t - c * P, ord = c % 2 ? [0, 2, 1] : [0, 1, 2];   // posle svakog kruga redosled je zamenjen, pa se nastavlja bez skoka
        
         var A = clips[ord[0]], B = clips[ord[1]], D = clips[ord[2]], g1 = seg(p, 0.92, 1.15, out), g2 = seg(p, 1.72, 1.95, out), lift = seg(p, 2.1, 2.9), over = seg(p, 2.75, 3.85), drop = seg(p, 3.7, 4.45), close = seg(p, 3.0, 3.8), join = seg(p, 4.4, 4.75, out), gap = 0.075;
@@ -118,7 +132,7 @@
         var s = -w * 1.5 - 0.06, x = lerp(s, -w / 2, seg(p, 0.1, 0.85)); x = lerp(x, w / 2, seg(p, 1.15, 1.65)); x = lerp(x, s, seg(p, 3.0, 4.5)); x = lerp(x, w * 1.5 + 0.06, clamp((p - 4.85) / 1.9, 0, 1)); x = lerp(x, s, seg(p, 6.8, 7.4));
         var play = p > 4.85 && p < 7.1, chop = Math.max(Math.exp(-Math.pow((p - 0.95) / 0.09, 2)), Math.exp(-Math.pow((p - 1.75) / 0.09, 2))); head.position.set(x, 1.5 - 0.14 * chop, 0.12);
         var f1 = p > 0.9 ? Math.exp(-(p - 0.9) * 5) : 0, f2 = p > 1.7 ? Math.exp(-(p - 1.7) * 5) : 0, f3 = p > 4.42 ? Math.exp(-(p - 4.42) * 4) : 0, f = p < 1.7 ? f1 : p < 4.42 ? f2 : f3; flash.position.set(p < 1.7 ? -w / 2 : w / 2, 1.4, 0.16); flash.scale.set(0.35 + 0.5 * f, 1.9 * f + 0.01, 1); flash.material.opacity = f;
-        clips.forEach(function (q, i) { for (var j = 0; j < n; j++) { var wx = q.o.position.x + (j + 0.5 - n / 2) * (w / n), y = 0.7 + (q.o.position.y - 1.4), near = play ? Math.exp(-Math.pow((wx - x) / 0.16, 2)) : 0, h = q.a[j] * (1 + 0.5 * near); o3.position.set(wx, y, q.o.position.z); o3.rotation.set(0, 0, 0); o3.scale.set(1, h, 1); o3.updateMatrix(); wave.setMatrixAt(i * n + j, o3.matrix); wave.setColorAt(i * n + j, cTmp.copy(cDim).lerp(cGold, wx < x ? 1 : near)); } });
+        clips.forEach(function (q, i) { q.o.updateMatrix(); for (var j = 0; j < n; j++) { var lx = (j + 0.5 - n / 2) * (w / n), wx = q.o.position.x + lx, near = play ? Math.exp(-Math.pow((wx - x) / 0.16, 2)) : 0; o3.position.set(lx, -0.7, 0.024).applyMatrix4(q.o.matrix); o3.rotation.copy(q.o.rotation); o3.scale.set(1, q.a[j] * (1 + 0.3 * near), 1); o3.updateMatrix(); wave.setMatrixAt(i * n + j, o3.matrix); wave.setColorAt(i * n + j, cTmp.copy(cLow).lerp(cHigh, wx < x ? 0.75 : near)); } });
         wave.instanceMatrix.needsUpdate = wave.instanceColor.needsUpdate = true;
       } };
     }
@@ -200,7 +214,7 @@
 
     /* Thumbnailovi: u zidu istih, jedna naslovna slika iskoči i kursor klikne baš na nju. */
     function naslovne(k) {
-      var P = 4.6, tx = tex("assets/usluge/naslovne.jpg"), cards = [], w = 1.06, h = w * 9 / 16, edge = k.coal(), gilt = k.gold(), i;
+      var P = 4.6, tx = tex("assets/usluge/thumbnailovi.jpg"), cards = [], w = 1.06, h = w * 9 / 16, edge = k.coal(), gilt = k.gold(), i;
       for (i = 0; i < 9; i++) { var c = i % 3, r = Math.floor(i / 3), m = k.std({ map: tx, metalness: 0, roughness: 0.4, envMapIntensity: 0.25, emissiveMap: tx, emissive: new T.Color(0, 0, 0) }), o = new T.Group(); k.group.add(o); k.add(slab(w, h, 0.05, 0.05, [c / 3, 1 - (r + 1) / 3, (c + 1) / 3, 1 - r / 3]), [m, edge], o); var fr = rrect(w + 0.05, h + 0.05, 0.07), hole = rrect(w - 0.004, h - 0.004, 0.048, T.Path); fr.holes.push(hole); var fg = new T.ExtrudeGeometry(fr, { depth: 0.05, bevelEnabled: false, curveSegments: 6 }); fg.translate(0, 0, -0.022); var f = k.add(fg, gilt, o); cards.push({ o: o, m: m, f: f, x: (c - 1) * (w + 0.09), y: 1.27 + (1 - r) * (h + 0.09) }); }
       var cs = new T.Shape(); [[0, 0], [0, -0.62], [0.145, -0.49], [0.235, -0.7], [0.335, -0.655], [0.245, -0.452], [0.44, -0.44]].forEach(function (q, i) { cs[i ? "lineTo" : "moveTo"](q[0], q[1]); }); var cg = new T.ExtrudeGeometry(cs, { depth: 0.06, bevelEnabled: true, bevelSize: 0.016, bevelThickness: 0.016, bevelSegments: 3 }); var cur = k.add(cg, k.ivory({ emissive: col("#4a4132") })); cur.scale.setScalar(0.62);
       var rip = k.add(new T.TorusGeometry(1, 0.02, 6, 64), k.lit({ color: col("#ffcf83").multiplyScalar(1.5), transparent: true, depthWrite: false })), glow = k.halo(1), PICK = [4, 2, 6, 1, 5, 7];
@@ -215,7 +229,7 @@
 
     /* Short Form: uspravni klipovi se smenjuju kroz telefon, jedan prevlak za drugim. */
     function shortform(k) {
-      var P = 1.75, M = 4, tx = tex("assets/usluge/uspravni.jpg"), w = 1.04, h = 1.98, R0 = 1.42, D = 1.22, cards = [], edge = k.coal({ roughness: 0.3 }), i;
+      var P = 1.75, M = 4, tx = tex("assets/usluge/klipovi.jpg"), w = 1.04, h = 1.98, R0 = 1.42, D = 1.22, cards = [], edge = k.coal({ roughness: 0.3 }), i;
       for (i = 0; i < 5; i++) { var m = k.std({ map: tx, emissiveMap: tx, emissive: new T.Color(0, 0, 0), metalness: 0, roughness: 0.35, envMapIntensity: 0.3 }), o = k.add(slab(w, h, 0.03, 0.09, [0, 0, 1, 1]), [m, edge]); o.userData.uv = o.geometry.attributes.uv.array.slice(); o.userData.k = -1; cards.push({ o: o, m: m }); }
       var ph = new T.Group(); k.group.add(ph); ph.position.y = 1.2; var fr = rrect(1.15, 2.12, 0.17); fr.holes.push(rrect(1.06, 2.03, 0.13, T.Path)); var fg = new T.ExtrudeGeometry(fr, { depth: 0.11, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 14 }); fg.translate(0, 0, -0.02); k.add(fg, k.gold({ roughness: 0.2 }), ph);
       var bt = k.add(slab(0.03, 0.26, 0.05, 0.01), k.gold(), ph); bt.position.set(0.6, 0.32, 0.03); var isl = k.add(slab(0.27, 0.06, 0.02, 0.029), k.lit({ color: 0x000000 }), ph); isl.position.set(0, 0.93, 0.07);

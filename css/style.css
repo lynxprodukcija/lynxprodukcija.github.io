@@ -180,7 +180,7 @@ body[data-page=kontakt] #dock{background:linear-gradient(transparent,rgba(5,4,3,
 .v-open{position:absolute;left:50%;bottom:20px;translate:-50% 0;background:var(--gold);color:#1c1005;font-weight:700;padding:12px 24px;border-radius:24px}
 .v-err{position:absolute;inset:auto 16px 40px;z-index:30;margin:0;text-align:center}
 .v-bar{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 2px;width:min(560px,100%);margin:0 auto;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
-.v-t{flex:1;padding:0 6px}.v-t strong{display:block;font:750 23px/1.1 var(--head);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v-t span{display:block;font-size:14px;line-height:1.35;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v-t{flex:1;min-width:0;padding:0 6px}.v-t strong{display:block;font:750 23px/1.1 var(--head);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v-t span{display:block;font-size:14px;line-height:1.35;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v-bar button{flex:none;width:44px;height:48px;display:grid;place-items:center;color:var(--ink);transition:color .2s,opacity .2s}.v-bar .v-p,.v-bar .v-n{color:var(--gold)}.v-bar button:hover{color:var(--gold)}.v-bar button:disabled{opacity:.25;cursor:default}
 .v-bar .b,.v-bar .off .a{display:none}.v-bar .off .b{display:inline}
 .v-seek{flex:0 0 calc(100% - 16px);margin:0 8px;height:30px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:none}
@@ -191,6 +191,7 @@ body[data-page=kontakt] #dock{background:linear-gradient(transparent,rgba(5,4,3,
 .v-x{position:absolute;z-index:40;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:rgba(40,26,16,.9);display:grid;place-items:center}
 @media(min-aspect-ratio:1/1){.v{padding-top:26px;gap:8px}}
 @media(max-height:480px){.v{padding-top:12px;padding-bottom:6px;gap:2px}.v-seek{height:22px}.v-bar button{height:42px}.v-t strong{font-size:18px}.v-t span{font-size:13px}}
+@media(max-width:400px){.v-t{padding:0 2px}.v-t span{font-size:13px;letter-spacing:-.01em}}
 @media(max-width:350px){.v-bar{gap:0;padding-inline:6px}.v-bar button{width:38px}.v-t{padding:0 4px;min-width:0}.v-t strong{font-size:18px}.v-t span{font-size:13px}}
 
 /* ---- bez WebGL-a: isti meni kao običan spisak ---- */
