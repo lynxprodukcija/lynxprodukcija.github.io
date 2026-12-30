@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 body:not([data-state=home]) .hint{opacity:0}
 .hint.wait{opacity:0}
 
-@media(max-aspect-ratio:1/1){.hint{left:auto;right:calc(50% - 8px);bottom:auto;top:calc(50% + var(--r,20px) + 16px);transform:none}}   /* iznad bele stoje tri kugle */
+@media(max-aspect-ratio:1/1){.hint{left:auto;right:calc(50% + 6px);bottom:auto;top:calc(50% + var(--r,20px) + 16px);transform:none}}   /* iznad bele stoje tri kugle */
 
 /* ---- sekcije ---- */
 #vignette::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,4,4,.35),transparent 16%,transparent 44%,rgba(3,10,8,.78) 78%,rgba(5,4,4,.96));opacity:0;transition:opacity .8s}
