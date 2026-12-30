@@ -57,9 +57,9 @@
       }
     }), true);
   }
-  function ballTex(color, number) {
+  function ballTex(color, number, stripe) {
     return texture(canvas(1536, 768, function (x, w, h) {
-      x.fillStyle = color; x.fillRect(0, 0, w, h);
+      x.fillStyle = stripe ? "#f6efdf" : color; x.fillRect(0, 0, w, h); if (stripe) { x.fillStyle = color; x.fillRect(0, h * 0.27, w, h * 0.46); }
       [0.25, 0.75].forEach(function (u) {
         x.fillStyle = "#f6efdf"; x.beginPath(); x.arc(u * w, h / 2, 118, 0, 7); x.fill();
         x.fillStyle = "#121212"; x.font = "900 190px 'Big Shoulders', Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "alphabetic";
@@ -127,7 +127,7 @@
       uLampA: { value: LAMP[0] }, uLampB: { value: LAMP[1] }, uLamp: { value: 0 },
       uCueA: { value: new T.Vector3(0, -9, 0) }, uCueB: { value: new T.Vector3(1, -9, 0) }, uCueOn: { value: 0 },
       uRings: { value: [new T.Vector4(0, 0, 0, 0), new T.Vector4(0, 0, 0, 0)] },
-      uAimA: { value: new T.Vector2() }, uAimB: { value: new T.Vector2() }, uAimC: { value: new T.Vector2() }, uAim: { value: 0 },
+      uAimA: { value: new T.Vector2() }, uAimB: { value: new T.Vector2() }, uAim: { value: 0 },
       uPockets: { value: P.POCKETS.map(function (p) { return new T.Vector3(p.x, p.z, p.r - 0.012); }) },
       uFill: { value: 0.05 }
     };
@@ -168,7 +168,7 @@
     (function () { var a = bedGeo.attributes.uv; for (var i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * 8.48, a.getY(i) * 4.48); })();
     var bedMat = new T.MeshStandardMaterial({ color: col(FELT), map: felt, roughness: 1 });
     patch(bedMat, {}, [
-      "uniform vec4 uBalls[4]; uniform vec3 uLampA,uLampB,uCueA,uCueB; uniform float uCueOn,uAim,uLamp; uniform vec4 uRings[2]; uniform vec2 uAimA,uAimB,uAimC; uniform vec3 uPockets[6];",
+      "uniform vec4 uBalls[4]; uniform vec3 uLampA,uLampB,uCueA,uCueB; uniform float uCueOn,uAim,uLamp; uniform vec4 uRings[2]; uniform vec2 uAimA,uAimB; uniform vec3 uPockets[6];",
       "float sph(vec3 p,vec3 l,vec4 b){ vec3 d=normalize(l-p),c=b.xyz-p; float t=max(dot(c,d),0.),w=.012+.15*t; return smoothstep(b.w-w,b.w+w,length(c-d*t)); }",
       "vec2 seg(vec2 p,vec2 a,vec2 b){ vec2 q=b-a; float h=clamp(dot(p-a,q)/max(dot(q,q),1e-5),0.,1.); return vec2(length(p-a-q*h),h); }",
       "float cue(vec3 p,vec3 l){ vec3 a=l+(uCueA-l)*l.y/(l.y-uCueA.y),b=l+(uCueB-l)*l.y/(l.y-uCueB.y); vec2 s=seg(p.xz,a.xz,b.xz); float r=mix(.016,.034,s.y),w=.012+.11*mix(uCueA.y,uCueB.y,s.y); return 1.-(1.-smoothstep(r-w,r+w,s.x))*.8; }",
@@ -185,7 +185,7 @@
       "gl_FragColor.rgb*=sh;",
       "vec3 gold=vec3(1.,.72,.34); float gl=0.;",
       "for(int i=0;i<2;i++){ vec4 r=uRings[i]; float d=distance(vWP.xz,r.xy); gl+=r.w*(exp(-pow((d-r.z)/.011,2.))+.3*exp(-pow((d-r.z)/.05,2.))); }",
-      "gl+=uAim*.75*(dots(vWP.xz,uAimA,uAimB,.16)+dots(vWP.xz,uAimB,uAimC,.16));",
+      "gl+=uAim*.75*dots(vWP.xz,uAimA,uAimB,.16);",
       "gl_FragColor.rgb+=gold*gl*.8*smoothstep(0.,.05,e);"
     ].join("\n"), "platno");
     add(bedGeo, bedMat);
@@ -341,6 +341,7 @@
 
     var api = {
       renderer: renderer, scene: scene, camera: camera, U: U, cue: cue, cueLength: CUE, balls: {}, dust: dust, lamps: lamps, walls: walls,
+      kit: { col: col, woodTex: woodTex, ballTex: ballTex, glowTex: glowTex, env: env },
       addBall: function (id, idx, color, number) { return (api.balls[id] = ball(idx, number ? ballTex(color, String(number)) : cueBallTex(), number ? color : "#f7f1e3")); },
       setOrientation: function (portrait) {
         room.rotation.y = portrait ? -Math.PI / 2 : 0;

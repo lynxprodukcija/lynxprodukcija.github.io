@@ -10,8 +10,18 @@ js/physics.js      kotrljanje, sudari, mantinele, rupe
 js/scene.js        sala, sto, kugle, štap, svetlo
 js/app.js          tok: udarac, meni, kamera, prelazi
 tools/check-shots.js   provera da svaki udarac ubacuje pravu kuglu: node tools/check-shots.js
-js/content.js, videos/ sadržaj starog sajta, sačuvan za sekcije; stranica ga još ne učitava
+js/radovi.js       SADRŽAJ sekcije Radovi: segmenti, videi, slike, tekstovi (ovde se dodaje rad)
+js/gallery.js      galerija Radovi: prevlačenje, kugle na ivici, gledanje videa
+assets/radovi/     naslovne slike segmenata i radova
+videos/            video-1.mp4 i njegov kratak isečak su u segmentu Instagram
+js/content.js      sadržaj starog sajta, sačuvan za ostale sekcije; stranica ga ne učitava
 ```
+
+## Dodavanje rada
+
+Stavi video u `videos/`, sliku u `assets/radovi/`, pa u `js/radovi.js` upiši rad u listu `radovi` željenog segmenta. Primer i objašnjenje polja su na vrhu tog fajla. Dok je lista prazna, na kartici piše "Uskoro". Segment može da ima više radova.
+
+## Za programera
 
 Kod koji treba da se pokrene kad se sekcija otvori: `document.addEventListener("lynx:enter", e => e.detail.id)`, a pri izlasku `"lynx:leave"`.
 

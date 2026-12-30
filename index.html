@@ -33,9 +33,14 @@
 
 <!-- SEKCIJE: sadržaj ide u .content. Ako je duži od ekrana, sekcija se skroluje, a kugla ostaje iza. -->
 <main>
-  <section class="page" id="s-radovi" aria-labelledby="h-radovi" hidden>
-    <header><h2 id="h-radovi" tabindex="-1">Radovi</h2></header>
-    <div class="content"><p class="soon">Sadržaj uskoro.</p></div>
+  <section class="page g" id="s-radovi" aria-labelledby="h-radovi" hidden>
+    <!-- Galerija: sadržaj je u js/radovi.js -->
+    <div class="g-rail"></div>
+    <header><h2 id="h-radovi" tabindex="-1">Radovi</h2><p>Prevuci ulevo ili udesno</p></header>
+    <ul class="g-track" aria-label="Segmenti radova"></ul>
+    <div class="g-floor"></div>
+    <div class="g-bar"><button class="g-prev" aria-label="Prethodni segment"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="g-line" aria-hidden="true"><i></i></span><span class="g-count" aria-live="polite"></span><button class="g-next" aria-label="Sledeći segment"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="g-intro"><p></p><small></small><button class="g-skip" aria-label="Prikaži radove"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </section>
   <section class="page" id="s-usluge" aria-labelledby="h-usluge" hidden>
     <header><h2 id="h-usluge" tabindex="-1">Usluge</h2></header>
@@ -58,6 +63,8 @@
 <script src="js/config.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/radovi.js"></script>
+<script src="js/gallery.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

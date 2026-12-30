@@ -16,13 +16,13 @@
 
   /* ================= stranice (rade i bez 3D-a) ================= */
   function showPage(id) {
-    var p = $("#s-" + id); p.hidden = false; p.scrollTop = 0; void p.offsetWidth; p.classList.add("in");
+    var p = $("#s-" + id); body.dataset.page = id; p.hidden = false; p.scrollTop = 0; void p.offsetWidth; p.classList.add("in");
     $("#others").innerHTML = S.filter(function (s) { return s.id !== id; }).map(function (s) { return '<button data-jump="' + s.id + '" aria-label="' + s.label + '"><i style="--c:' + s.color + '">' + s.number + "</i><span>" + s.label + "</span></button>"; }).join("");
     $("#h-" + id).focus({ preventScroll: true });
     if (hashId() !== id) location.hash = id;
     emit("enter", id);
   }
-  function hidePage() { if (!current) return; var p = $("#s-" + current); p.classList.remove("in"); p.hidden = true; emit("leave", current); }
+  function hidePage() { if (!current) return; var p = $("#s-" + current); p.classList.remove("in"); p.hidden = true; body.dataset.page = ""; emit("leave", current); }
 
   /* ================= bez WebGL-a ================= */
   var stage;
@@ -35,6 +35,8 @@
     document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-go],[data-jump],#back"); if (b) location.hash = b.dataset.go || b.dataset.jump || "sto"; });
     addEventListener("hashchange", plain); plain(); return;
   }
+
+  var gallery = window.LynxGallery; gallery.attach(stage);
 
   /* ================= vreme ================= */
   var jobs = [], slow = 1;
@@ -185,7 +187,7 @@
     if (state !== "menu" || hot === id) return; hot = id;
     S.forEach(function (s) { btn[s.id].classList.toggle("hot", s.id === id); });
     if (!id) return;
-    var a = shotFor(id), U = stage.U; U.uAimA.value.set(W.x, W.z); U.uAimB.value.set(a.gx, a.gz); U.uAimC.value.set(a.p.ax, a.p.az);
+    var a = shotFor(id), U = stage.U; U.uAimA.value.set(W.x, W.z); U.uAimB.value.set(a.gx, a.gz);
     var b = B[id]; U.uRings.value[1].set(b.x, b.z, b.r * 1.5, 0); cue.want = a;
   }
 
@@ -328,7 +330,7 @@
   function resize() {
     var w = body.clientWidth, h = body.clientHeight; if (!w || !h) return;
     var was = portrait, first = !lay; size.w = w; size.h = h; portrait = w < h; lay = C;
-    stage.renderer.setPixelRatio(dpr); stage.renderer.setSize(w, h, false);
+    stage.renderer.setPixelRatio(dpr); stage.renderer.setSize(w, h, false); gallery.redraw();
     [probe, stage.camera].forEach(function (c) { c.aspect = w / h; c.updateProjectionMatrix(); });
     if (!brk) { all.forEach(function (b) { b.r = lay.r; }); planBreak(); } buildPoses();
     if (first) { stage.setOrientation(portrait); return; }
@@ -370,8 +372,10 @@
       U.uBalls.value[b.idx].set(b.x, b.r + b.y, b.z, b.show ? b.r : 0);
     });
     stage.lamps.forEach(function (l) { l.visible = stage.walls.visible = state !== "section"; });   // krupni kadar: lampa ne sme iza logoa
+    if (gallery.active) gallery.frame(dt); else {
     placeCue(); stage.dust.rotation.y = clock * 0.012; stage.dust.position.y = Math.sin(clock * 0.2) * 0.08;
     moveCam(dt); stage.renderer.render(stage.scene, stage.camera);
+    }
     track(white, W); S.forEach(function (s) { track(btn[s.id], B[s.id]); });
     /* slabiji telefon: smanji rezoluciju umesto da animacija secka */
     if (raw < 0.3 && ++frames > 20) { slowN = slowN * 0.96 + raw * 0.04; if (frames > 80 && slowN > 0.023 && dpr > 1) { dpr = Math.max(1, dpr * 0.82); frames = 0; slowN = 0.016; resize(); } }
