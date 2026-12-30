@@ -89,12 +89,11 @@
     var v = Math.hypot(b.vx, b.vz); if (!v) return;
     v1.set(b.vz / v, 0, -b.vx / v); q1.setFromAxisAngle(v1, v * dt / b.r); q.premultiply(q1);
   }
-  function sink(b, dt) {           // upadanje u rupu
-    var p = b.potted; b.vy = (b.vy || 0) - 7 * dt; b.y += b.vy * dt;
-    b.vx *= 1 - 3 * dt; b.vz *= 1 - 3 * dt; b.x += b.vx * dt; b.z += b.vz * dt;
-    var dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), m = Math.max(0.02, p.r - b.r * 0.92);
-    if (d > m) { b.x = p.x + dx / d * m; b.z = p.z + dz / d * m; b.vx *= 0.6; b.vz *= 0.6; }
-    spin(b, dt, b.mesh.quaternion); if (b.y < -0.45) b.show = false;
+  function sink(b, dt) {           // upadanje: kugla nastavi svojim smerom do sredine rupe i propadne, bez skoka
+    var p = b.potted, w = 20, f = Math.exp(-w * dt), ox = b.x, oz = b.z, cx = b.x - p.x, cz = b.z - p.z, tx = (b.vx + w * cx) * dt, tz = (b.vz + w * cz) * dt;
+    b.x = p.x + (cx + tx) * f; b.z = p.z + (cz + tz) * f; b.vx = (b.vx - w * tx) * f; b.vz = (b.vz - w * tz) * f;
+    b.vy = (b.vy || 0) - 9 * dt; b.y += b.vy * dt;
+    spin({ vx: (b.x - ox) / dt, vz: (b.z - oz) / dt, r: b.r }, dt, b.mesh.quaternion); if (b.y < -0.62) b.show = false;
   }
 
   /* ================= štap ================= */
@@ -258,10 +257,12 @@
     if (sp) tween(0.9, function (k) { U.uRings.value[0].set(hx, hz, 0.12 + k * 0.75, 0.9 * (1 - k) * (1 - k)); }, out);
     /* igrač ispravi pogled za kuglom i prati je do rupe */
     var pa = Math.atan2(hx - p.x, hz - p.z), da = Math.atan2(Math.sin(pa - eye.az), Math.cos(pa - eye.az));
-    look(mod(eye, { x: (hx + p.x * 2) / 3, y: 0, z: (hz + p.z * 2) / 3, d: eye.d * 0.92, el: 25 * D, az: eye.az + da * 0.7, sx: 0, sy: 0.05 }), sp ? 0.6 : 0.42);
+    look(mod(eye, { x: (hx + p.x * 4) / 5, y: 0, z: (hz + p.z * 4) / 5, d: eye.d * 0.85, el: 36 * D, az: eye.az + da * 0.7, sx: 0, sy: 0.05 }), sp ? 0.6 : 0.42);
     await until(function () { return b.potted; }, 2.6);
-    slow = 0.8; look(mod(goal, { x: p.x, y: -0.25, z: p.z, d: 0.22, el: 66 * D }), 0.26);
-    await wait(0.12); veil.classList.remove("off"); await wait(0.36);
+    /* prvo se vidi kako kugla propadne, pa tek onda kamera ulazi za njom */
+    slow = 0.7; look(mod(goal, { x: p.x, y: -0.05, z: p.z, d: 0.95, el: 52 * D, sy: 0 }), 0.34);
+    await until(function () { return b.y < -0.4; }, 1);
+    look(mod(goal, { y: -0.25, d: 0.22, el: 72 * D }), 0.24); veil.classList.remove("off"); await wait(0.38);
     enter(id);
   }
   var onHit = null;

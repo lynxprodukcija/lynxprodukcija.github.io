@@ -1,7 +1,7 @@
 /* Fizika stola u ravni (x je duža osa, z kraća). Bez zavisnosti od prikaza, pa radi i u Node-u. */
 (function (g) {
   "use strict";
-  var L = 2, W = 1, GAP = 0.30, SIDE = 0.2;                       // ivica igrališta (nos mantinele)
+  var L = 2, W = 1, GAP = 0.36, SIDE = 0.2;                       // ivica igrališta (nos mantinele)
   var STEP = 1 / 480, ROLL = 1.15;        // korak i usporenje kotrljanja
   var E_BALL = 0.95, E_RAIL = 0.74;
   var POCKETS = [];
