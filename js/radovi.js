@@ -18,7 +18,6 @@
   Primer: radovi: [{ naslov: "Podcast epizoda", video: "videos/podcast.mp4", slika: "assets/radovi/podcast.jpg", odnos: "16:9", trajanje: "12:40" }]
 */
 window.LYNX_RADOVI = {
-  uvod: { red: ["Video sa", "karakterom", "uz *Lynx* montažu"], opis: "Videi koji imaju dušu." },
   segmenti: [
     { naslov: "YouTube", podnaslov: "Long Form", slika: "assets/radovi/youtube.jpg", radovi: [] },
     { naslov: "Instagram", podnaslov: "Short Form", slika: "assets/radovi/instagram.jpg", radovi: [

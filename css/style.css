@@ -94,17 +94,7 @@ body[data-page=radovi] #vignette::after{opacity:0}
 .g-line{flex:1;height:1.5px;background:rgba(255,190,92,.24);position:relative}
 .g-line i{position:absolute;inset:0;background:var(--gold);transform-origin:0 50%;transform:scaleX(calc(.06 + .94*var(--p,0)))}
 .g-count{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:40px;text-align:center}
-.g-intro{position:absolute;inset:0;padding:max(112px,15vh) 24px 0;pointer-events:none;transition:opacity .45s,transform .6s cubic-bezier(.4,0,.2,1)}
-.g-intro p{margin:0;font:800 clamp(40px,13vw,92px)/.98 var(--head);text-transform:uppercase;letter-spacing:-.002em}
-.g-intro .l{display:block;overflow:hidden;padding-top:.06em}.g-intro .l>span{display:block}
-.g-intro em{font-style:normal;color:var(--gold)}
-.g-intro small{display:block;margin-top:14px;font-size:18px;color:var(--dim)}
-.g-skip{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));translate:-50% 0;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center;pointer-events:auto}
-.g[data-phase=intro] .l>span{animation:rise .95s cubic-bezier(.16,1,.3,1) both .3s}.g[data-phase=intro] .l:nth-child(2)>span{animation-delay:.42s}.g[data-phase=intro] .l:nth-child(3)>span{animation-delay:.54s}
-.g[data-phase=intro] small{animation:fade .8s both 1s}
-@keyframes rise{from{transform:translateY(112%)}}@keyframes fade{from{opacity:0}}
 .g:not([data-phase=main]) header,.g:not([data-phase=main]) .g-bar,.g:not([data-phase=main]) .g-track{opacity:0;visibility:hidden}
-.g:not([data-phase=intro]) .g-intro{opacity:0;transform:translateY(-26px);visibility:hidden;transition:opacity .4s,transform .5s cubic-bezier(.5,0,.8,.4),visibility 0s .5s}
 @media(max-height:620px) and (max-aspect-ratio:1/1){.g-rail{height:14px;margin-top:62px}.g header{padding-top:8px}.g header p{margin:0}.g-floor{height:54px}.g{padding-bottom:72px}}
 @media(pointer:coarse){.g-track{scroll-snap-type:x mandatory}.g-item{scroll-snap-align:center}}
 
@@ -116,9 +106,8 @@ body[data-page=radovi] #vignette::after{opacity:0}
   .g-track{gap:clamp(14px,1.6vw,26px)}
   .g-text{left:7%;right:7%;bottom:7%}.g-text strong{font-size:clamp(17px,calc(var(--cw)*.082),32px)}.g-row{font-size:clamp(13px,calc(var(--cw)*.045),17px)}
   .g-play{width:clamp(36px,calc(var(--cw)*.17),64px);height:clamp(36px,calc(var(--cw)*.17),64px)}
-  .g-intro{padding:16vh var(--pad,6vw) 0}.g-intro p{font-size:min(7vw,14vh)}
 }
-@media(max-height:480px){.g{padding-bottom:62px}.g header{display:flex;align-items:baseline;gap:14px}.g header p{margin:0}.g-bar{position:absolute;left:150px;right:264px;bottom:12px;z-index:6;padding:0;justify-content:center;pointer-events:none}.g-bar button{pointer-events:auto}.g-line{max-width:220px}.g-floor{height:44px}.g-skip{bottom:16px}}
+@media(max-height:480px){.g{padding-bottom:62px}.g header{display:flex;align-items:baseline;gap:14px}.g header p{margin:0}.g-bar{position:absolute;left:150px;right:264px;bottom:12px;z-index:6;padding:0;justify-content:center;pointer-events:none}.g-bar button{pointer-events:auto}.g-line{max-width:220px}.g-floor{height:44px}}
 @media(max-height:480px) and (max-width:720px){.g-line{display:none}#dock [data-jump] span:last-child{display:none}.g-bar{right:130px}}
 @media(max-height:340px){.g-time{display:none}.g-sub{white-space:nowrap}}
 @media(max-height:480px) and (max-width:760px){.g-count{display:none}}

@@ -6,11 +6,10 @@
   var DATA = g.LYNX_RADOVI, root = document.getElementById("s-radovi"), track = root.querySelector(".g-track"), $ = function (s) { return root.querySelector(s); };
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches, coarse = matchMedia("(pointer:coarse)").matches;
   var N = DATA.segmenti.length, cards = [], W = 1, H = 1, step = 1, max = 0, lefts = [], cw = 300;
-  var active = -1, on = false, seen = false, slide = 0, morph = 1, three = null, dirty = true;
+  var active = -1, on = false, slide = 0, three = null, dirty = true;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function outExpo(k) { return k >= 1 ? 1 : 1 - Math.pow(2, -10 * k); }
-  function inOut(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; }
   var PLAY = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="rgba(8,5,3,.42)" stroke="currentColor" stroke-width="1.6"/><path d="M19.5 15.8v16.4L33 24z" fill="currentColor"/></svg>';
 
   /* ---------- kartice ---------- */
@@ -25,12 +24,6 @@
     b.addEventListener("click", function () { if (moved) return; if (i !== active) go(i); else if (w) view.open(s, 0, b); });
     b.addEventListener("focus", function () { if (b.matches(":focus-visible")) go(i); });
   });
-
-  /* ---------- uvod ---------- */
-  (function () {
-    var h = $(".g-intro p"); DATA.uvod.red.forEach(function (r) { var l = el("span", "l"), n = el("span"); r.split("*").forEach(function (x, i) { n.append(i % 2 ? el("em", "", x) : x); }); l.append(n); h.append(l); });
-    $(".g-intro small").textContent = DATA.uvod.opis;
-  })();
 
   /* ---------- raspored ---------- */
   function layout() {
@@ -70,23 +63,18 @@
   $(".g-prev").addEventListener("click", function () { go(active - 1); }); $(".g-next").addEventListener("click", function () { go(active + 1); });
   addEventListener("keydown", function (e) {
     if (!on || view.isOpen || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-    e.preventDefault(); if (phase === "intro") { reveal(); return; } go((anim ? Math.round(anim.to / step) : active) + (e.key === "ArrowRight" ? 1 : -1));   // desno: sledeća kartica desno
+    e.preventDefault(); go((anim ? Math.round(anim.to / step) : active) + (e.key === "ArrowRight" ? 1 : -1));   // desno: sledeća kartica desno
   });
 
-  /* ---------- tok: uvod, pa galerija ---------- */
-  var phase = "off", clock = 0, tw = null;
+  /* ---------- ulazak i izlazak ---------- */
+  var phase = "off", tw = null;
   function setPhase(p) { phase = p; root.dataset.phase = p; }
   function enter() {
     on = true; root.scrollTop = 0; layout(); track.scrollLeft = 0; anim = null; lastPos = 0; active = -1;
-    if (seen || calm) { morph = 1; setPhase("main"); start(calm); } else { morph = 0; slide = W * 1.1; clock = 0; setPhase("intro"); }
-    seen = true; dirty = true; if (three) three.reset(); else loop();
+    setPhase("main"); slide = calm ? 0 : W * 0.5; tw = calm ? null : { t: 0, from: slide };
+    dirty = true; if (three) three.reset(); else loop();
   }
-  function start(now) { slide = now ? 0 : W * 0.9; tw = now ? null : { t: 0, from: slide, m: morph }; }
-  function reveal() { if (phase !== "intro") return; setPhase("main"); start(false); }
   function leave() { on = false; view.close(true); stopClip(); setPhase("off"); }
-  $(".g-skip").addEventListener("click", reveal);
-  root.addEventListener("pointerup", function () { if (phase === "intro") { moved = true; setTimeout(function () { moved = false; }, 0); reveal(); } });
-  root.addEventListener("wheel", function () { if (phase === "intro") reveal(); }, { passive: true });
 
   /* ---------- kratak isečak na aktivnoj kartici ---------- */
   var clip = null, rest = 0;
@@ -99,8 +87,7 @@
 
   function frame(dt) {
     if (!on) return;
-    if (phase === "intro") { clock += dt; if (clock > 3) reveal(); }
-    if (tw) { tw.t += dt; slide = tw.from * (1 - outExpo(tw.t / 1.5)); morph = tw.m + (1 - tw.m) * inOut(Math.min(1, tw.t / 1.05)); if (tw.t >= 1.5) { slide = 0; morph = 1; tw = null; } dirty = true; }
+    if (tw) { tw.t += dt; slide = tw.from * (1 - outExpo(tw.t / 1.1)); if (tw.t >= 1.1) { slide = 0; tw = null; } dirty = true; }
     if (anim) {                                        // kritično prigušena opruga: ubrza, uspori, bez odskoka
       var w = anim.free ? 11 : 7.5, c0 = anim.x - anim.to, q = (anim.v + w * c0) * dt, f = Math.exp(-w * dt); anim.v = (anim.v - w * q) * f; anim.x = anim.to + (c0 + q) * f; track.scrollLeft = anim.x;
       if (anim.free) { idle += dt; if (idle > 0.16) { anim.free = false; var p = anim.to / step, r = Math.round(p); if (Math.abs(p - r) > 0.12) r = dir > 0 ? Math.ceil(p) : Math.floor(p); anim.to = clamp(r, 0, N - 1) * step; } }
@@ -162,7 +149,7 @@
       var p = e.attributes.position, u = e.attributes.uv; for (var i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / PER, (p.getY(i) - p.getZ(i)) * 0.95 + 0.13); return e;
     }
     var mat = new T.MeshStandardMaterial({ map: wood, color: K.col("#d9a06f"), roughness: 0.46, envMap: K.env, envMapIntensity: 0.02 }), matLow = mat.clone(); matLow.color = K.col("#8a5c3c");
-    var main, lip, top, sights, back, balls = [], shades = [], R = 0.27, RI = 0.7, yMain = 0, seat = 0, frontZ = 0.42;
+    var main, lip, top, sights, back, balls = [], shades = [], R = 0.27, yMain = 0, seat = 0, frontZ = 0.42;
     back = new T.Mesh(new T.PlaneGeometry(44, 24), new T.MeshStandardMaterial({ map: wood.clone(), color: K.col("#1f120a"), roughness: 0.7, envMap: K.env, envMapIntensity: 0.05 })); back.material.map.needsUpdate = true; back.material.map.repeat.set(9, 5); back.position.z = -1.5; scene.add(back);
     scene.add(new T.HemisphereLight(K.col("#ffd9b0"), K.col("#1a0d06"), 0.1));
     var key = new T.SpotLight(K.col("#ffc182"), 1.7, 0, 0.75, 1, 1); scene.add(key, key.target);
@@ -190,32 +177,32 @@
       layout: function () {
         cam.aspect = W / H; cam.position.set(0, 0, H / 2 / S / Math.tan(15 * Math.PI / 180)); cam.updateProjectionMatrix();
         var o = root.getBoundingClientRect(), f = $(".g-floor").getBoundingClientRect(), t = $(".g-rail").getBoundingClientRect(), tall = W < H;
-        R = Math.min(f.height * 0.36, tall ? 30 : 38) / S; RI = Math.min(W * 0.18, H * 0.105) / S; yMain = px(0, f.top - o.top).y; seat = yMain - 2 * R - 0.05;
+        R = Math.min(f.height * 0.36, tall ? 30 : 38) / S; yMain = px(0, f.top - o.top).y; seat = yMain - 2 * R - 0.05;
         [main, lip, top, sights].forEach(function (m) { if (m) { scene.remove(m); m.geometry.dispose(); } });
         main = new T.Mesh(bar(2 * R + 0.12, 1.2, 0.045), mat); main.position.set(0, yMain, frontZ); lip = new T.Mesh(bar(0.13, 2 * R + 0.6, 0.05), matLow); lip.position.set(0, seat, frontZ + 2 * R + 0.16);
         top = new T.Mesh(bar(Math.max(0.16, t.height / S), 0.9, 0.045), mat); top.position.set(0, px(0, t.top - o.top).y, 0.3); scene.add(main, lip, top);
         var dg = new T.CircleGeometry(0.05, 4), n = 40; sights = new T.InstancedMesh(dg, new T.MeshStandardMaterial({ color: K.col("#e9dcc0"), roughness: 0.25, envMap: K.env, envMapIntensity: 0.6 }), n); var m4 = new T.Matrix4(); for (var i = 0; i < n; i++) { m4.makeTranslation((i - n / 2) * 1.7, 0, 0); sights.setMatrixAt(i, m4); } sights.frustumCulled = false; sights.position.set(0, yMain - R - 0.02, frontZ + 0.004); scene.add(sights);
         var hw = W / 2 / S; key.position.set(-hw * 0.4, H / S * 0.42, 6.5); key.target.position.set(hw * 0.1, yMain * 0.65, 0); key.target.updateMatrixWorld(); key.angle = Math.min(1.2, Math.atan((hw + 1.4) / 6)); low.position.set(hw * 0.7, yMain + 0.8, 2.2); high.position.set(-hw * 0.25, top.position.y - 0.25, 1.5); dirty = true;
       },
-      reset: function () { balls.forEach(function (b, i) { b.off = -W / S * 1.1 - i * 0.4; b.v = 0; b.x = null; b.ang = (i ? 0.32 : -0.28) - b.off / (morph < 1 ? RI : R); }); this.w = null; },
+      reset: function () { balls.forEach(function (b, i) { b.off = -W / S * 1.1 - i * 0.4; b.v = 0; b.x = null; b.ang = (i ? 0.32 : -0.28) - b.off / R; }); this.w = null; },
       draw: function (dt, pos, vel) {
         var world = (pos - slide) / S, dw = this.w == null ? 0 : world - this.w; this.w = world; if (Math.abs(dw) > 6) dw = 0;
-        var e = morph, tall = W < H, hw = W / 2 / S, moving = false, xs = [], r = RI + (R - RI) * e, z = (r * 0.4) * (1 - e) + (frontZ + R + 0.03) * e;
-        var y = (yMain + r) * (1 - e) + (seat + R) * e + Math.sin(e * Math.PI) * 0.12;
+        var tall = W < H, hw = W / 2 / S, moving = false, xs = [], r = R, z = frontZ + R + 0.03;
+        var y = seat + R;
         balls.forEach(function (b, i) {
-          var k = 5.2 - i * 0.9, aim = clamp(-vel / S * b.lag, -0.5, 0.5), a = k * k * (aim - b.off) - 2 * k * b.v, o0 = b.off; b.v += a * dt; b.off += b.v * dt; if (Math.abs(b.v) > 0.004 || Math.abs(aim - b.off) > 0.004) moving = true;
-          var xi = (tall ? -hw * 0.40 : hw * 0.36) + i * 2.06 * RI, xm = hw * (tall ? 0.28 : 0.46) + i * (tall ? 2.7 : 3.2) * R; xs[i] = xi + (xm - xi) * e; b.o0 = o0;
+          var k = 5.2 - i * 0.9, aim = clamp(-vel / S * b.lag, -0.5, 0.5), a = k * k * (aim - b.off) - 2 * k * b.v; b.v += a * dt; b.off += b.v * dt; if (Math.abs(b.v) > 0.004 || Math.abs(aim - b.off) > 0.004) moving = true;
+          xs[i] = hw * (tall ? 0.28 : 0.46) + i * (tall ? 2.7 : 3.2) * R;
         });
         var x0 = xs[0] + balls[0].off, x1 = xs[1] + balls[1].off, gap = 2 * r + 0.004; if (x1 - x0 < gap) { var fix = gap - (x1 - x0); balls[0].off -= fix / 2; balls[1].off += fix / 2; }
         balls.forEach(function (b, i) {
           var x = xs[i] + b.off; b.ang -= (dw + (b.x == null ? 0 : x - b.x)) / r; b.x = x;            // kotrljanje: put kroz poluprečnik
           b.m.scale.setScalar(r); b.m.position.set(x, y, z); b.m.rotation.set(-0.12, i ? -0.2 : 0.16, 0, "XYZ"); b.m.rotateZ(b.ang); U.uB.value[i].set(x, y, z, r);
-          shades[i][0].position.set(x + r * 0.12, y - r + 0.006, z); shades[i][0].scale.set(r * 2.5, r * 2.1, 1); shades[i][1].position.set(x + r * 0.25, y - r * 0.12, frontZ + 0.008); shades[i][1].scale.set(r * 2.7, r * 2.7, 1); shades[i][1].visible = e > 0.6; shades[i][1].material.opacity = clamp((e - 0.6) * 2.5, 0, 1);
+          shades[i][0].position.set(x + r * 0.12, y - r + 0.006, z); shades[i][0].scale.set(r * 2.5, r * 2.1, 1); shades[i][1].position.set(x + r * 0.25, y - r * 0.12, frontZ + 0.008); shades[i][1].scale.set(r * 2.7, r * 2.7, 1);
         });
         if (!dirty && !moving) return; dirty = false;
         wood.offset.x = world / PER; back.material.map.offset.x = world / PER * 0.6; sights.position.x = -(((world % 1.7) + 1.7) % 1.7);
         var i0 = clamp(pos / (step || 1), 0, N - 1), a = Math.floor(i0), c = lefts[a] + ((lefts[Math.min(N - 1, a + 1)] || 0) - lefts[a]) * (i0 - a) + cw / 2 - pos + slide, gx = (c - W / 2) / S;
-        gold.position.set(gx, yMain + 0.55, 0.95); gold.intensity = 2.3 * e; gold2.position.set(gx, yMain + 2.2, -0.75); gold2.intensity = 0.4 * e; U.uG.value.set(gx, yMain + 1.2, 0.4);
+        gold.position.set(gx, yMain + 0.55, 0.95); gold.intensity = 2.3; gold2.position.set(gx, yMain + 2.2, -0.75); gold2.intensity = 0.4; U.uG.value.set(gx, yMain + 1.2, 0.4);
         stage.renderer.render(scene, cam);
       }
     };
