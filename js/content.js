@@ -2,6 +2,8 @@
   SADRŽAJ SAJTA. Ovde menjaš tekstove, usluge, radove, kontakt i linkove.
   Uputstvo je u README.md. Posle izmene pazi da ostanu navodnici i zarezi.
 
+  Radovi u galeriji se menjaju u js/radovi.js. Lista "projects" je iz starog sajta i ne prikazuje se.
+
   Rad (projects):
     title     naslov
     category  "Montaža", "3D Animacije", "Long Form", "Grafički dizajn", "Thumbnailovi" ili "Short Form"

@@ -36,7 +36,7 @@
     addEventListener("hashchange", plain); plain(); return;
   }
 
-  var gallery = window.LynxGallery; gallery.attach(stage);
+  var worlds = [window.LynxGallery, window.LynxServices, window.LynxContact], world = null; worlds.forEach(function (w) { w.attach(stage); });   // svaka sekcija ima svoj prizor
 
   /* ================= vreme ================= */
   var jobs = [], slow = 1;
@@ -330,7 +330,7 @@
   function resize() {
     var w = body.clientWidth, h = body.clientHeight; if (!w || !h) return;
     var was = portrait, first = !lay; size.w = w; size.h = h; portrait = w < h; lay = C;
-    stage.renderer.setPixelRatio(dpr); stage.renderer.setSize(w, h, false); gallery.redraw();
+    stage.renderer.setPixelRatio(dpr); stage.renderer.setSize(w, h, false); worlds.forEach(function (w) { w.redraw(); });
     [probe, stage.camera].forEach(function (c) { c.aspect = w / h; c.updateProjectionMatrix(); });
     if (!brk) { all.forEach(function (b) { b.r = lay.r; }); planBreak(); } buildPoses();
     if (first) { stage.setOrientation(portrait); return; }
@@ -372,7 +372,7 @@
       U.uBalls.value[b.idx].set(b.x, b.r + b.y, b.z, b.show ? b.r : 0);
     });
     stage.lamps.forEach(function (l) { l.visible = stage.walls.visible = state !== "section"; });   // krupni kadar: lampa ne sme iza logoa
-    if (gallery.active) gallery.frame(dt); else {
+    world = worlds.filter(function (w) { return w.active; })[0]; if (world) world.frame(dt); else {
     placeCue(); stage.dust.rotation.y = clock * 0.012; stage.dust.position.y = Math.sin(clock * 0.2) * 0.08;
     moveCam(dt); stage.renderer.render(stage.scene, stage.camera);
     }

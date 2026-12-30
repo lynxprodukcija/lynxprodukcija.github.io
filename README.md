@@ -14,12 +14,22 @@ js/radovi.js       SADRŽAJ sekcije Radovi: segmenti, videi, slike, tekstovi (ov
 js/gallery.js      galerija Radovi: prevlačenje, kugle na ivici, gledanje videa
 assets/radovi/     naslovne slike segmenata i radova
 videos/            video-1.mp4 i njegov kratak isečak su u segmentu Instagram
-js/content.js      sadržaj starog sajta, sačuvan za ostale sekcije; stranica ga ne učitava
+js/content.js      TEKSTOVI: usluge (services), kontakt, telefoni, linkovi i adresa forme (formEndpoint)
+js/usluge.js       Usluge: šest malih 3D scena i izbor usluge
+js/kontakt.js      Kontakt: forma i noćna soba sa pogledom na grad
+assets/usluge/     slike na predmetima u scenama
+assets/kontakt/    fotografija razdvojena na sobu, grad i masku dubine
 ```
 
 ## Dodavanje rada
 
 Stavi video u `videos/`, sliku u `assets/radovi/`, pa u `js/radovi.js` upiši rad u listu `radovi` željenog segmenta. Primer i objašnjenje polja su na vrhu tog fajla. Dok je lista prazna, na kartici piše "Uskoro". Segment može da ima više radova.
+
+## Usluge i Kontakt
+
+Nazivi i opisi usluga menjaju se u `js/content.js`. Prva usluga dobija prvu scenu iz liste `SCENE` na dnu `js/usluge.js`, druga drugu, i tako redom.
+
+Dok je `formEndpoint` prazan, forma ne šalje email: kopira poruku i otvara Instagram. Za slanje na email upiši adresu servisa (npr. Formspree).
 
 ## Za programera
 
