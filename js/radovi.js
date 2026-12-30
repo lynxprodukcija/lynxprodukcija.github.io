@@ -36,7 +36,10 @@ window.LYNX_RADOVI = {
       { naslov: "3D Animacija 2", video: "videos/animacija-2.mp4", slika: "assets/radovi/animacija-2.jpg", odnos: "16:9", trajanje: "0:10", zvuk: false }
     ] },
     { naslov: "Motion Graphics", podnaslov: "Reklame", slika: "assets/radovi/motion.jpg", radovi: [] },
-    { naslov: "Before & After", podnaslov: "Video montaža", slika: "assets/radovi/beforeafter.jpg", radovi: [] },
+    { naslov: "Before & After", podnaslov: "Video montaža", slika: "assets/radovi/beforeafter.jpg", radovi: [
+      { naslov: "Pre i posle 1", video: "videos/before-after-1.mp4", slika: "assets/radovi/before-after-1.jpg", odnos: "9:16", trajanje: "0:26", isecak: "videos/before-after-1-preview.mp4" },
+      { naslov: "Pre i posle 2", video: "videos/before-after-2.mp4", slika: "assets/radovi/before-after-2.jpg", odnos: "9:16", trajanje: "0:21" }
+    ] },
     { naslov: "Kreiranje WebSite-a", podnaslov: "", slika: "assets/radovi/website.jpg", radovi: [] },
     { naslov: "Music Dizajn", podnaslov: "Sound Reduce", slika: "assets/radovi/muzika.jpg", radovi: [] }
   ]
