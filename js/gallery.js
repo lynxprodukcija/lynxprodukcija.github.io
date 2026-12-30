@@ -18,7 +18,7 @@
     b.type = "button"; im.alt = ""; im.decoding = "async"; im.loading = i < 3 ? "eager" : "lazy"; im.draggable = false; im.src = (w && w.slika) || s.slika; b.append(im);
     b.append(el("i", "g-shade"));
     if (w) { if (w.odnos === "9:16") b.classList.add("tall"); var p = el("span", "g-play"); p.innerHTML = PLAY; b.append(p); }
-    var t = el("span", "g-text"), h = el("strong", "", s.naslov), r = el("span", "g-row"); r.append(el("span", "g-sub", s.podnaslov || (w ? w.naslov : "")), el("span", "g-time", w ? (s.radovi.length > 1 ? s.radovi.length + (s.radovi.every(function (q) { return q.video; }) ? " videa" : " radova") : w.trajanje || "") : "Uskoro")); t.append(h, r); b.append(t, el("i", "g-glow"));
+    var t = el("span", "g-text"), h = el("strong", "", s.naslov), r = el("span", "g-row"); r.append(el("span", "g-sub", s.podnaslov || (w && s.radovi.length < 2 ? w.naslov : "")), el("span", "g-time", w ? (s.radovi.length > 1 ? s.radovi.length + (s.radovi.every(function (q) { return q.video; }) ? " videa" : " radova") : w.trajanje || "") : "Uskoro")); t.append(h, r); b.append(t, el("i", "g-glow"));
     b.setAttribute("aria-label", s.naslov + (s.podnaslov ? ", " + s.podnaslov : "") + (w ? ", pusti" : ", uskoro"));
     li.append(b); track.append(li); cards.push({ li: li, b: b, a: -1, seg: s, work: w });
     b.addEventListener("click", function () { if (moved) return; if (i !== active) go(i); else if (w) view.open(s, 0, b); });
@@ -145,7 +145,7 @@
     function unload() { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.classList.remove("in"); shown = -1; }
     function ui() {
       var w = seg.radovi[idx], n = count, v = !!w.video && !w.link; box.setAttribute("aria-label", w.naslov); q(".v-t strong").textContent = w.naslov; q(".v-t span").textContent = seg.naslov + (n > 1 ? ", " + (idx + 1) + " / " + n : seg.podnaslov ? ", " + seg.podnaslov : "");
-      q(".v-p").hidden = q(".v-n").hidden = n < 2; bPlay.hidden = bSnd.hidden = seek.hidden = !v; bFull.hidden = !v || !(vid.requestFullscreen || vid.webkitEnterFullscreen);
+      q(".v-p").hidden = q(".v-n").hidden = n < 2; bPlay.hidden = seek.hidden = !v; bSnd.hidden = !v || w.zvuk === false; bFull.hidden = !v || !(vid.requestFullscreen || vid.webkitEnterFullscreen);
       items.forEach(function (o, i) { if (i === mod(to, items.length)) o.e.setAttribute("aria-current", "true"); else o.e.removeAttribute("aria-current"); });
     }
     function state() { var p = vid.paused; bPlay.classList.toggle("off", p); bPlay.setAttribute("aria-label", p ? "Pusti" : "Pauziraj"); bSnd.classList.toggle("off", vid.muted); bSnd.setAttribute("aria-label", vid.muted ? "Uključi zvuk" : "Isključi zvuk"); big.classList.toggle("in", shown >= 0 && p && !vid.seeking && vid.readyState > 1); }

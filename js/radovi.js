@@ -13,6 +13,7 @@
     odnos       "16:9", "9:16" ili "1:1"
     trajanje    npr. "1:24" (može da se izostavi)
     isecak      kratak video bez zvuka koji se vrti na aktivnoj kartici (može da se izostavi)
+    zvuk        upiši false ako video nema zvuk, pa se dugme za zvuk ne prikazuje (može da se izostavi)
     link        umesto videa: adresa koja se otvara, npr. za web sajt (može da se izostavi)
 
   Primer: radovi: [{ naslov: "Podcast epizoda", video: "videos/podcast.mp4", slika: "assets/radovi/podcast.jpg", odnos: "16:9", trajanje: "12:40" }]
@@ -30,7 +31,10 @@ window.LYNX_RADOVI = {
       { naslov: "Short Form 2", video: "videos/tiktok-2.mp4", slika: "assets/radovi/tiktok-2.jpg", odnos: "9:16", trajanje: "0:22" },
       { naslov: "Short Form 3", video: "videos/tiktok-3.mp4", slika: "assets/radovi/tiktok-3.jpg", odnos: "9:16", trajanje: "0:19" }
     ] },
-    { naslov: "3D Animacije", podnaslov: "", slika: "assets/radovi/animacije.jpg", radovi: [] },
+    { naslov: "3D Animacije", podnaslov: "", slika: "assets/radovi/animacije.jpg", radovi: [
+      { naslov: "3D Animacija 1", video: "videos/animacija-1.mp4", slika: "assets/radovi/animacija-1.jpg", odnos: "16:9", trajanje: "0:10", isecak: "videos/animacija-1-preview.mp4", zvuk: false },
+      { naslov: "3D Animacija 2", video: "videos/animacija-2.mp4", slika: "assets/radovi/animacija-2.jpg", odnos: "16:9", trajanje: "0:10", zvuk: false }
+    ] },
     { naslov: "Motion Graphics", podnaslov: "Reklame", slika: "assets/radovi/motion.jpg", radovi: [] },
     { naslov: "Before & After", podnaslov: "Video montaža", slika: "assets/radovi/beforeafter.jpg", radovi: [] },
     { naslov: "Kreiranje WebSite-a", podnaslov: "", slika: "assets/radovi/website.jpg", radovi: [] },
