@@ -18,7 +18,7 @@
     b.type = "button"; im.alt = ""; im.decoding = "async"; im.loading = i < 3 ? "eager" : "lazy"; im.draggable = false; im.src = (w && w.slika) || s.slika; b.append(im);
     b.append(el("i", "g-shade"));
     if (w) { if (w.odnos === "9:16") b.classList.add("tall"); var p = el("span", "g-play"); p.innerHTML = PLAY; b.append(p); }
-    var t = el("span", "g-text"), h = el("strong", "", s.naslov), r = el("span", "g-row"); r.append(el("span", "g-sub", s.podnaslov || (w ? w.naslov : "")), el("span", "g-time", w ? (s.radovi.length > 1 ? s.radovi.length + " rada" : w.trajanje || "") : "Uskoro")); t.append(h, r); b.append(t, el("i", "g-glow"));
+    var t = el("span", "g-text"), h = el("strong", "", s.naslov), r = el("span", "g-row"); r.append(el("span", "g-sub", s.podnaslov || (w ? w.naslov : "")), el("span", "g-time", w ? (s.radovi.length > 1 ? s.radovi.length + (s.radovi.every(function (q) { return q.video; }) ? " videa" : " radova") : w.trajanje || "") : "Uskoro")); t.append(h, r); b.append(t, el("i", "g-glow"));
     b.setAttribute("aria-label", s.naslov + (s.podnaslov ? ", " + s.podnaslov : "") + (w ? ", pusti" : ", uskoro"));
     li.append(b); track.append(li); cards.push({ li: li, b: b, a: -1, seg: s, work: w });
     b.addEventListener("click", function () { if (moved) return; if (i !== active) go(i); else if (w) view.open(s, 0, b); });
@@ -86,7 +86,7 @@
   }
 
   function frame(dt) {
-    if (!on) return;
+    if (!on) return; view.tick(dt);
     if (tw) { tw.t += dt; slide = tw.from * (1 - outExpo(tw.t / 1.1)); if (tw.t >= 1.1) { slide = 0; tw = null; } dirty = true; }
     if (anim) {                                        // kritično prigušena opruga: ubrza, uspori, bez odskoka
       var w = anim.free ? 11 : 7.5, c0 = anim.x - anim.to, q = (anim.v + w * c0) * dt, f = Math.exp(-w * dt); anim.v = (anim.v - w * q) * f; anim.x = anim.to + (c0 + q) * f; track.scrollLeft = anim.x;
@@ -108,34 +108,100 @@
   }
   function loop() { var last = performance.now(); (function f(n) { if (!on) return; requestAnimationFrame(f); frame(clamp((n - last) / 1000, 0.001, 0.05)); last = n; })(last); }
 
-  /* ---------- pregled videa ---------- */
+  /* ---------- pregled videa: jedan u centru, manji levo i desno ----------
+     Postoji samo jedan <video>; on prati karticu u centru, a sa strane su slike. Zato se učitava samo ono što se gleda. */
   var view = (function () {
-    var box = el("div", "v"), api = { isOpen: false }, seg, idx, from, media;
+    function ico(d, w) { return '<svg viewBox="0 0 24 24" width="' + (w || 24) + '" height="' + (w || 24) + '" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; }
+    var box = el("div", "v"), api = { isOpen: false }, seg, from, items = [], idx = 0, pos = 0, vel = 0, to = 0, hold = null, dims = { w: [], h: 1 }, shown = -1, seeking = false, muted = false;
     box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
-    box.innerHTML = '<div class="v-bg"></div><div class="v-in"><div class="v-media"></div><div class="v-bar"><div class="v-t"><strong></strong><span></span></div><button class="v-p" aria-label="Prethodni rad">‹</button><button class="v-n" aria-label="Sledeći rad">›</button></div></div><button class="v-x" aria-label="Zatvori video"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>';
-    document.body.append(box); var hold = box.querySelector(".v-media");
-    function clear() { if (media && media.pause) { media.pause(); media.removeAttribute("src"); media.load(); } hold.textContent = ""; media = null; }
-    function show(i) {
-      clear(); idx = i; var w = seg.radovi[i], r = (w.odnos || "16:9").split(":"), k = r[0] / r[1];
-      hold.style.setProperty("--k", k); box.setAttribute("aria-label", w.naslov); box.querySelector("strong").textContent = w.naslov; box.querySelector(".v-t span").textContent = seg.naslov + (seg.podnaslov ? ", " + seg.podnaslov : "");
-      box.querySelector(".v-p").hidden = box.querySelector(".v-n").hidden = seg.radovi.length < 2; box.querySelector(".v-p").disabled = i === 0; box.querySelector(".v-n").disabled = i === seg.radovi.length - 1;
-      if (w.link) { media = el("a", "v-link"); media.href = w.link; media.target = "_blank"; media.rel = "noopener"; if (w.slika) { var im = el("img"); im.src = w.slika; im.alt = ""; media.append(im); } media.append(el("span", "", "Otvori")); hold.append(media); return; }
-      media = el("video"); media.controls = true; media.playsInline = true; media.setAttribute("playsinline", ""); media.preload = "metadata"; if (w.slika) media.poster = w.slika; media.src = w.video;
-      media.addEventListener("error", function () { if (hold.querySelector(".v-err") || !media) return; hold.append(el("p", "v-err", "Video trenutno ne može da se učita.")); }); hold.append(media);
-      var p = media.play(); if (p) p.catch(function () {});          // ako pregledač ne dozvoli, ostaje dugme za puštanje
+    box.innerHTML = '<div class="v-bg"></div><div class="v-stage"><video class="v-video" playsinline loop preload="auto"></video><i class="v-big">' + PLAY + '</i><p class="v-err" hidden>Video trenutno ne može da se učita.</p></div>' +
+      '<div class="v-bar"><input class="v-seek" type="range" min="0" max="1000" value="0" aria-label="Mesto u videu"><button class="v-p" aria-label="Prethodni video">' + ico('<path d="M15 5l-7 7 7 7"/>') + '</button><div class="v-t"><strong></strong><span aria-live="polite"></span></div>' +
+      '<button class="v-play" aria-label="Pauziraj">' + ico('<path class="a" d="M8 5v14M16 5v14"/><path class="b" d="M8 5l11 7-11 7z" fill="currentColor"/>') + '</button><button class="v-snd" aria-label="Isključi zvuk">' + ico('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="a" d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/><path class="b" d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</button><button class="v-full" aria-label="Ceo ekran">' + ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + '</button><button class="v-n" aria-label="Sledeći video">' + ico('<path d="M9 5l7 7-7 7"/>') + '</button></div>' +
+      '<button class="v-x" aria-label="Zatvori video">' + ico('<path d="M5 5l14 14M19 5L5 19"/>', 22) + "</button>";
+    document.body.append(box);
+    function q(c) { return box.querySelector(c); }
+    var st = q(".v-stage"), vid = q(".v-video"), big = q(".v-big"), err = q(".v-err"), seek = q(".v-seek"), bPlay = q(".v-play"), bSnd = q(".v-snd"), bFull = q(".v-full");
+    vid.setAttribute("webkit-playsinline", "");
+
+    /* veličine: centralni video uzima najviše prostora, ali sa strane uvek viri sledeći */
+    function measure() {
+      var w = st.clientWidth, h = st.clientHeight, many = items.length > 1; if (!w || !h) return; dims.hs = []; dims.w = [];
+      items.forEach(function (o) { var max = many ? w * (w < h ? (o.k > 1 ? 0.86 : 0.7) : 0.6) : w - 24, hh = Math.min(h, max / o.k), ww = hh * o.k; dims.w.push(ww); dims.hs.push(hh); o.e.style.width = ww + "px"; o.e.style.height = hh + "px"; });
+      place();
     }
-    api.open = function (s, i, card) {
-      seg = s; from = card; stopClip(); box.hidden = false; api.isOpen = true; show(i); void box.offsetWidth; box.classList.add("in"); box.querySelector(".v-x").focus({ preventScroll: true });
-      if (!calm && hold.animate) { var a = card.getBoundingClientRect(), b = hold.getBoundingClientRect(); hold.animate([{ transform: "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + Math.min(a.width / b.width, a.height / b.height) + ")", opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+    function spot(i) {                                  // mesto kartice u odnosu na centar
+      var d = i - pos, a = Math.abs(d), n = clamp(i - Math.sign(d), 0, items.length - 1), side = 0.76, gap = clamp(st.clientWidth * 0.03, 10, 34), near = dims.w[n] / 2 + dims.w[i] * side / 2 + gap, far = dims.w[i] * side + gap, x = a <= 1 ? near * a : near + far * (a - 1), k = Math.min(1, a);
+      return { x: Math.sign(d) * x, s: 1 - (1 - side) * k, k: k, a: a, r: Math.sign(d) * -9 * k };
+    }
+    function css(p) { return "translate(-50%,-50%) translate3d(" + p.x.toFixed(1) + "px,0,0) perspective(1400px) rotateY(" + p.r.toFixed(2) + "deg) scale(" + p.s.toFixed(4) + ")"; }
+    function place() {
+      if (!dims.w.length) return;
+      items.forEach(function (o, i) { var p = spot(i); o.e.style.transform = css(p); o.e.style.setProperty("--k", p.k.toFixed(3)); o.e.style.zIndex = 20 - Math.round(p.a * 2); o.e.style.visibility = p.a > 2.6 ? "hidden" : ""; });
+      if (shown >= 0) { var c = spot(shown); vid.style.width = dims.w[shown] + "px"; vid.style.height = dims.hs[shown] + "px"; vid.style.transform = css(c); vid.style.setProperty("--k", c.k.toFixed(3)); vid.style.zIndex = 21 - Math.round(c.a * 2); }
+    }
+    function unload() { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.classList.remove("in"); shown = -1; }
+    function ui() {
+      var w = seg.radovi[idx], n = items.length, v = !!w.video && !w.link; box.setAttribute("aria-label", w.naslov); q(".v-t strong").textContent = w.naslov; q(".v-t span").textContent = seg.naslov + (n > 1 ? ", " + (idx + 1) + " / " + n : seg.podnaslov ? ", " + seg.podnaslov : "");
+      q(".v-p").hidden = q(".v-n").hidden = n < 2; q(".v-p").disabled = idx === 0; q(".v-n").disabled = idx === n - 1; bPlay.hidden = bSnd.hidden = seek.hidden = !v; bFull.hidden = !v || !(vid.requestFullscreen || vid.webkitEnterFullscreen);
+      items.forEach(function (o, i) { if (i === idx) o.e.setAttribute("aria-current", "true"); else o.e.removeAttribute("aria-current"); });
+    }
+    function state() { var p = vid.paused; bPlay.classList.toggle("off", p); bPlay.setAttribute("aria-label", p ? "Pusti" : "Pauziraj"); bSnd.classList.toggle("off", vid.muted); bSnd.setAttribute("aria-label", vid.muted ? "Uključi zvuk" : "Isključi zvuk"); big.classList.toggle("in", shown === idx && p && !vid.seeking && vid.readyState > 1); }
+    function play() {
+      vid.muted = muted; var p = vid.play(), src = vid.src;
+      if (p) p.catch(function (e) { if (!e || e.name !== "NotAllowedError" || vid.src !== src) return; vid.muted = true; var r = vid.play(); if (r) r.catch(state); });   // pregledač ne da zvuk: kreni bez njega
+    }
+    function load() {                                   // mora odmah u dodiru, da bi telefon dozvolio zvuk
+      var w = seg.radovi[idx]; err.hidden = true; big.classList.remove("in"); seek.value = 0; seek.style.setProperty("--v", "0%"); if (!w.video || w.link) { unload(); return; }
+      vid.classList.remove("in"); shown = idx; vid.src = w.video; play(); place();
+    }
+    function show(i, quick) {
+      i = clamp(i, 0, items.length - 1); to = i; if (quick || calm) { pos = i; vel = 0; } if (i !== idx || quick) { idx = i; ui(); load(); } place();
+    }
+    vid.addEventListener("playing", function () { vid.classList.add("in"); state(); }); ["play", "pause", "volumechange", "seeked"].forEach(function (n) { vid.addEventListener(n, state); });
+    vid.addEventListener("error", function () { if (shown >= 0 && vid.getAttribute("src")) { err.hidden = false; vid.classList.remove("in"); } });
+    vid.addEventListener("timeupdate", function () { if (!seeking && vid.duration) { var k = vid.currentTime / vid.duration; seek.value = k * 1000; seek.style.setProperty("--v", (k * 100).toFixed(2) + "%"); } });
+    seek.addEventListener("input", function () { seeking = true; seek.style.setProperty("--v", seek.value / 10 + "%"); if (vid.duration) vid.currentTime = seek.value / 1000 * vid.duration; }); seek.addEventListener("change", function () { seeking = false; });
+    function toggle() { if (shown < 0) return; if (vid.paused) play(); else vid.pause(); }
+
+    /* prevlačenje prstom ili mišem */
+    st.addEventListener("pointerdown", function (e) { if (e.button) return; hold = { x: e.clientX, y: e.clientY, id: e.pointerId, p: pos, v: 0, px: e.clientX, t: performance.now(), go: false }; st.setPointerCapture(e.pointerId); });
+    st.addEventListener("pointermove", function (e) {
+      if (!hold || e.pointerId !== hold.id) return; var dx = e.clientX - hold.x; if (!hold.go && Math.abs(dx) > 7) hold.go = true; if (!hold.go || items.length < 2) return;
+      var u = dims.w[idx] * 0.9, p = hold.p - dx / u, n = performance.now(), dt = Math.max(8, n - hold.t) / 1000; hold.v = hold.v * 0.6 + (hold.px - e.clientX) / u / dt * 0.4; hold.px = e.clientX; hold.t = n;
+      if (p < 0) p *= 0.22; else if (p > items.length - 1) p = items.length - 1 + (p - items.length + 1) * 0.22; pos = p; place();
+    });
+    function drop(e) {
+      if (!hold || e.pointerId !== hold.id) return; var h = hold; hold = null;
+      if (h.go) { if (items.length < 2) return; var v = performance.now() - h.t < 90 ? h.v : 0; vel = clamp(v, -8, 8); show(clamp(Math.round(pos + v * 0.16), idx - 1, idx + 1)); return; }
+      if (e.type !== "pointerup") return; var hit = -1, b = 9; items.forEach(function (o, i) { var c = o.e.getBoundingClientRect(), d = Math.abs(i - pos); if (e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom && d < b) { b = d; hit = i; } });
+      if (hit < 0) api.close(); else if (hit !== idx) show(hit); else if (seg.radovi[idx].link) window.open(seg.radovi[idx].link, "_blank", "noopener"); else toggle();
+    }
+    st.addEventListener("pointerup", drop); st.addEventListener("pointercancel", drop);
+    var wheelT = 0; box.addEventListener("wheel", function (e) { e.preventDefault(); var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, n = performance.now(); if (Math.abs(d) < 12 || n - wheelT < 420) return; wheelT = n; show(idx + Math.sign(d)); }, { passive: false });
+
+    api.tick = function (dt) {
+      if (!api.isOpen || hold && hold.go || pos === to && !vel) return;
+      var w = 9, c = pos - to, u = (vel + w * c) * dt, f = Math.exp(-w * dt); vel = (vel - w * u) * f; pos = to + (c + u) * f; if (Math.abs(pos - to) < 0.0006 && Math.abs(vel) < 0.01) { pos = to; vel = 0; } place();
     };
-    api.close = function (now) { if (!api.isOpen) return; api.isOpen = false; clear(); box.classList.remove("in"); rest = 0; if (from && !now) from.focus({ preventScroll: true }); setTimeout(function () { if (!api.isOpen) box.hidden = true; }, now ? 0 : 300); };
-    box.addEventListener("click", function (e) { if (e.target.closest(".v-p")) show(idx - 1); else if (e.target.closest(".v-n")) show(idx + 1); else if (e.target.closest(".v-x") || !e.target.closest(".v-media,.v-bar")) api.close(); });
+    api.open = function (s, i, card) {
+      seg = s; from = card; stopClip(); items.forEach(function (o) { o.e.remove(); });
+      items = s.radovi.map(function (w) { var r = (w.odnos || "16:9").split(":"), e = el("div", "v-item"); if (w.slika) { var im = el("img"); im.src = w.slika; im.alt = ""; im.draggable = false; e.append(im); } if (w.link) e.append(el("span", "v-open", "Otvori")); e.append(el("i", "v-dim")); st.insertBefore(e, st.firstChild); return { e: e, k: r[0] / r[1] }; });
+      dims.w = []; shown = -1; box.hidden = false; api.isOpen = true; idx = pos = to = i; vel = 0; measure(); show(i, true); void box.offsetWidth; box.classList.add("in"); q(".v-x").focus({ preventScroll: true });
+      if (!calm && st.animate) { var a = card.getBoundingClientRect(), b = items[i].e.getBoundingClientRect(); st.animate([{ transform: "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + Math.min(a.width / b.width, a.height / b.height) + ")", opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+    };
+    api.close = function (now) { if (!api.isOpen) return; api.isOpen = false; hold = null; unload(); box.classList.remove("in"); rest = 0; if (from && !now) from.focus({ preventScroll: true }); setTimeout(function () { if (!api.isOpen) { box.hidden = true; items.forEach(function (o) { o.e.remove(); }); items = []; } }, now ? 0 : 300); };
+    box.addEventListener("click", function (e) {
+      if (e.target.closest(".v-p")) show(idx - 1); else if (e.target.closest(".v-n")) show(idx + 1); else if (e.target.closest(".v-x,.v-bg")) api.close(); else if (e.target.closest(".v-play")) toggle();
+      else if (e.target.closest(".v-snd")) { muted = !vid.muted; vid.muted = muted; } else if (e.target.closest(".v-full")) { if (vid.requestFullscreen) vid.requestFullscreen().catch(function () {}); else vid.webkitEnterFullscreen(); }
+    });
     addEventListener("keydown", function (e) {
       if (!api.isOpen) return;
-      if (e.key === "Escape") { e.stopImmediatePropagation(); api.close(); }
-      else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && seg.radovi.length > 1 && e.target.tagName !== "VIDEO") show(clamp(idx + (e.key === "ArrowRight" ? 1 : -1), 0, seg.radovi.length - 1));
-      else if (e.key === "Tab") { var f = [].slice.call(box.querySelectorAll("button:not([hidden]):not(:disabled),video,a")), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+      if (e.key === "Escape") { if (document.fullscreenElement) return; e.stopImmediatePropagation(); api.close(); }
+      else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && e.target !== seek) { e.preventDefault(); show(idx + (e.key === "ArrowRight" ? 1 : -1)); }      // desno: video desno
+      else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); toggle(); }
+      else if (e.key === "Tab") { var f = [].slice.call(box.querySelectorAll("button:not([hidden]):not(:disabled),input:not([hidden])")), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
     }, true);
+    new ResizeObserver(function () { if (api.isOpen) measure(); }).observe(st);
     return api;
   })();
 

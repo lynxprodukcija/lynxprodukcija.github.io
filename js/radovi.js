@@ -21,9 +21,15 @@ window.LYNX_RADOVI = {
   segmenti: [
     { naslov: "YouTube", podnaslov: "Long Form", slika: "assets/radovi/youtube.jpg", radovi: [] },
     { naslov: "Instagram", podnaslov: "Short Form", slika: "assets/radovi/instagram.jpg", radovi: [
-      { naslov: "Short Form reel", video: "videos/video-1.mp4", slika: "assets/radovi/short-form-reel.jpg", odnos: "9:16", trajanje: "0:23", isecak: "videos/short-form-reel-preview.mp4" }
+      { naslov: "Short Form 1", video: "videos/video-1.mp4", slika: "assets/radovi/short-form-reel.jpg", odnos: "9:16", trajanje: "0:23", isecak: "videos/short-form-reel-preview.mp4" },
+      { naslov: "Short Form 2", video: "videos/instagram-2.mp4", slika: "assets/radovi/instagram-2.jpg", odnos: "9:16", trajanje: "0:24" },
+      { naslov: "Short Form 3", video: "videos/instagram-3.mp4", slika: "assets/radovi/instagram-3.jpg", odnos: "9:16", trajanje: "0:22" },
+      { naslov: "Short Form 4", video: "videos/instagram-4.mp4", slika: "assets/radovi/instagram-4.jpg", odnos: "9:16", trajanje: "0:19" },
+      { naslov: "Short Form 5", video: "videos/instagram-5.mp4", slika: "assets/radovi/instagram-5.jpg", odnos: "9:16", trajanje: "0:24" }
     ] },
-    { naslov: "TikTok", podnaslov: "Short Form", slika: "assets/radovi/tiktok.jpg", radovi: [] },
+    { naslov: "TikTok", podnaslov: "Short Form", slika: "assets/radovi/tiktok.jpg", radovi: [
+      { naslov: "Short Form 1", video: "videos/tiktok-1.mp4", slika: "assets/radovi/tiktok-1.jpg", odnos: "9:16", trajanje: "0:24", isecak: "videos/tiktok-1-preview.mp4" }
+    ] },
     { naslov: "3D Animacije", podnaslov: "", slika: "assets/radovi/animacije.jpg", radovi: [] },
     { naslov: "Motion Graphics", podnaslov: "Reklame", slika: "assets/radovi/motion.jpg", radovi: [] },
     { naslov: "Before & After", podnaslov: "Video montaža", slika: "assets/radovi/beforeafter.jpg", radovi: [] },
