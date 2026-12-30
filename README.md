@@ -23,7 +23,7 @@ assets/kontakt/    fotografija razdvojena na sobu, grad i masku dubine
 
 ## Dodavanje rada
 
-Stavi video u `videos/`, sliku u `assets/radovi/`, pa u `js/radovi.js` upiši rad u listu `radovi` željenog segmenta. Primer i objašnjenje polja su na vrhu tog fajla. Dok je lista prazna, na kartici piše "Uskoro". Segment može da ima više radova: tada je jedan video u centru, a ostali su manji levo i desno, istim redom kao u listi.
+Stavi video u `videos/`, sliku u `assets/radovi/`, pa u `js/radovi.js` upiši rad u listu `radovi` željenog segmenta. Primer i objašnjenje polja su na vrhu tog fajla. Dok je lista prazna, na kartici piše "Uskoro". Segment može da ima više radova: tada je jedan video u centru, a ostali su manji levo i desno, istim redom kao u listi, i niz ide u krug.
 
 ## Usluge i Kontakt
 
