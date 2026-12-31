@@ -1,52 +1,40 @@
-# Lynx Produkcija — 3D sajt
+# Lynx Produkcija: bilijar sajt
 
-Statički sajt: HTML + CSS + JavaScript (Three.js i GSAP). Nema build koraka i ništa ne treba da se instalira.
-Biblioteke, fontovi i videi su u folderu, pa sajt ne učitava ništa sa drugih servera.
-
-## Šta je u folderu
+Statički sajt (HTML, CSS, JavaScript, Three.js r128). Nema build koraka. Biblioteka i fontovi su u folderu, pa sajt ništa ne učitava sa drugih servera i radi bez claude.ai.
 
 ```
-index.html       struktura stranice
-js/content.js    SADRŽAJ: tekstovi, usluge, radovi, kontakt, linkovi (ovo menjaš)
-js/app.js        3D scene, kamera, galerija, uvod
-css/style.css    dizajn (boje su u :root na vrhu)
-css/fonts.css    učitavanje fontova iz assets/fonts/
-assets/          logo, ikonica i fontovi
-vendor/          Three.js r128 i GSAP 3.12.5
-videos/          video fajlovi
+index.html         struktura i sekcije Radovi, Usluge, Kontakt (sadržaj ide u .content)
+css/style.css      izgled (boje su u :root)
+js/config.js       kugle, raspored pre razbijanja, prvi udarac i rupe
+js/physics.js      kotrljanje, sudari, mantinele, rupe
+js/scene.js        sala, sto, kugle, štap, svetlo
+js/app.js          tok: udarac, meni, kamera, prelazi
+tools/check-shots.js   provera da svaki udarac ubacuje pravu kuglu: node tools/check-shots.js
+js/radovi.js       SADRŽAJ sekcije Radovi: segmenti, videi, slike, tekstovi (ovde se dodaje rad)
+js/gallery.js      galerija Radovi: prevlačenje, kugle na ivici, gledanje videa
+assets/radovi/     naslovne slike segmenata i radova
+videos/            video-1.mp4 i njegov kratak isečak su u segmentu Instagram
+js/content.js      TEKSTOVI: usluge (services), kontakt, telefoni, linkovi i adresa forme (formEndpoint)
+js/usluge.js       Usluge: šest malih 3D scena i izbor usluge
+js/kontakt.js      Kontakt: forma i noćna soba sa pogledom na grad
+assets/usluge/     slike na predmetima u scenama
+assets/kontakt/    fotografija razdvojena na sobu, grad i masku dubine
 ```
 
-## Izmena sadržaja
+## Dodavanje rada
 
-Sve je u `js/content.js`. Na GitHub-u otvori fajl, klikni na olovku, izmeni tekst između navodnika i sačuvaj sa **Commit changes**.
-Izmena se obično vidi za nekoliko minuta. Ako i dalje vidiš staro, osveži stranicu sa Ctrl+F5.
+Stavi video u `videos/`, sliku u `assets/radovi/`, pa u `js/radovi.js` upiši rad u listu `radovi` željenog segmenta. Primer i objašnjenje polja su na vrhu tog fajla. Dok je lista prazna, na kartici piše "Uskoro". Segment može da ima više radova: tada je jedan video u centru, a ostali su manji levo i desno, istim redom kao u listi, i niz ide u krug.
 
-Admin panel („Uredi sadržaj") ne postoji u ovoj verziji, jer GitHub Pages nema server koji bi čuvao izmene.
+## Usluge i Kontakt
 
-### Dodavanje videa
+Nazivi i opisi usluga menjaju se u `js/content.js`. Prva usluga dobija prvu scenu iz liste `SCENE` na dnu `js/usluge.js`, druga drugu, i tako redom.
 
-1. Ubaci fajl u `videos/` (npr. `videos/podcast.mp4`). Na GitHub-u preko pregledača fajl može da ima najviše 25 MB.
-2. U `js/content.js`, u listi `projects`, upiši putanju u `"video"` tog rada: `"video": "videos/podcast.mp4"`.
-3. `"ratio"` je `"16:9"` za horizontalni ili `"9:16"` za vertikalni video.
+Dok je `formEndpoint` prazan, forma ne šalje email: kopira poruku i otvara Instagram. Za slanje na email upiši adresu servisa (npr. Formspree).
 
-Rad bez videa i slike prikazuje natpis USKORO. Preporuka za video: MP4 (H.264 + AAC), sa uključenim „Fast start / optimize for web".
+## Za programera
 
-### Kontakt forma
+Kod koji treba da se pokrene kad se sekcija otvori: `document.addEventListener("lynx:enter", e => e.detail.id)`, a pri izlasku `"lynx:leave"`.
 
-Dok je `formEndpoint` u `js/content.js` prazan, forma kopira poruku i otvara Instagram.
-Da bi upiti stizali na mejl, napravi formu na servisu kao što je Formspree i upiši njenu adresu u `formEndpoint`.
+Direktni linkovi: `#radovi`, `#usluge`, `#kontakt`, `#sto`.
 
-## Pokretanje na svom računaru
-
-Pokreni server u ovom folderu, jer se dvoklikom na `index.html` video neće prikazati u 3D galeriji:
-
-```
-python -m http.server 8000
-```
-
-pa otvori http://localhost:8000.
-
-## Drugi hosting ili domen
-
-Postavi sadržaj foldera tako da je `index.html` u korenu sajta. Za sopstveni domen na GitHub Pages: Settings → Pages → Custom domain.
-Kad promeniš adresu, promeni je i u `og:url` i `og:image` u `index.html`.
+Pokretanje na računaru: `python -m http.server 8000`, pa http://localhost:8000.
